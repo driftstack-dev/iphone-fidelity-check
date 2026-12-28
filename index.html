@@ -561,11 +561,12 @@ async function probeEnvironment(){
     featurePolicy: S(function(){ const o={present:!!(document.featurePolicy), allowedFeatures:null, allowedCount:null}; if(document.featurePolicy && document.featurePolicy.allowedFeatures){ const a=document.featurePolicy.allowedFeatures().slice().sort(); o.allowedFeatures=a.slice(0,80); o.allowedCount=a.length; o.allowedHash=fnv(a.join(',')); } return o; }, null),
     navigatorProtoStrings: S(function(){ const names=Object.getOwnPropertyNames(Object.getPrototypeOf(N)).sort(); return {n:names.length, hash:fnv(names.join(',')), names:names.slice(0,150)}; }, null),
     extraNavigator: S(function(){ return {standalone:N.standalone, vendorSub:N.vendorSub, productSub:N.productSub, oscpu:N.oscpu, buildID:N.buildID, cpuClass:N.cpuClass, appName:N.appName, appCodeName:N.appCodeName, appVersion:N.appVersion, product:N.product, doNotTrack:N.doNotTrack, globalPrivacyControl:('globalPrivacyControl' in N)?N.globalPrivacyControl:'absent', pdfViewerEnabled:N.pdfViewerEnabled, webdriver:N.webdriver, deviceMemory:N.deviceMemory, hardwareConcurrency:N.hardwareConcurrency, maxTouchPoints:N.maxTouchPoints, cookieEnabled:N.cookieEnabled, onLine:N.onLine}; }, null),
-    screenDetails: S(function(){ return {getScreenDetails:typeof W.getScreenDetails, isExtended: (W.screen && ('isExtended' in W.screen)) ? W.screen.isExtended : null, orientationLock: (W.screen && W.screen.orientation) ? typeof W.screen.orientation.lock : null}; }, null)
+    screenDetails: S(function(){ return {getScreenDetails:typeof W.getScreenDetails, isExtended: (W.screen && ('isExtended' in W.screen)) ? W.screen.isExtended : null, orientationLock: (W.screen && W.screen.orientation) ? typeof W.screen.orientation.lock : null}; }, null),
+    modernApis: S(function(){ return {ariaNotify: (typeof HTMLElement!=='undefined' && ('ariaNotify' in HTMLElement.prototype)), elementAriaNotify: (typeof Element!=='undefined' && ('ariaNotify' in Element.prototype)), mapGetOrInsert: (typeof Map!=='undefined' && typeof Map.prototype.getOrInsert), mapGetOrInsertComputed: (typeof Map!=='undefined' && typeof Map.prototype.getOrInsertComputed), arrayFromAsync: (typeof Array.fromAsync), promiseWithResolvers: (typeof Promise.withResolvers), objectGroupBy: (typeof Object.groupBy), mapGroupBy: (typeof Map.groupBy), setUnion: (typeof Set.prototype.union), structuredClone: (typeof W.structuredClone), abortSignalAny: (typeof AbortSignal!=='undefined' && typeof AbortSignal.any), urlCanParse: (typeof URL.canParse)}; }, null)
   };
 
   let evalCount = 0; try { evalCount = W.length; } catch(e){}
-  return {navigator: nav, screen: scr, timezone: tz, features: types, automation: automation, math: math, mathEdge: extra.mathEdge, architecture: extra.architecture, shadowDOM:shadowTest, shadowExtras:extra.shadowExtras, coherence:coherence, pcm:extra.pcm, applePayVersions:extra.applePayVersions, colorScheme:extra.colorScheme, featurePolicy:extra.featurePolicy, navigatorProtoStrings:extra.navigatorProtoStrings, extraNavigator:extra.extraNavigator, screenDetails:extra.screenDetails, evalWindowLength: evalCount, document: {compatMode: document.compatMode, characterSet: document.characterSet, contentType: document.contentType, readyState: document.readyState, visibilityState: document.visibilityState, hidden: document.hidden, hasFocus: document.hasFocus()}, location: {protocol:location.protocol, hostname:location.hostname, port:location.port, origin:location.origin}};
+  return {navigator: nav, screen: scr, timezone: tz, features: types, automation: automation, math: math, mathEdge: extra.mathEdge, architecture: extra.architecture, shadowDOM:shadowTest, shadowExtras:extra.shadowExtras, coherence:coherence, pcm:extra.pcm, applePayVersions:extra.applePayVersions, colorScheme:extra.colorScheme, featurePolicy:extra.featurePolicy, navigatorProtoStrings:extra.navigatorProtoStrings, extraNavigator:extra.extraNavigator, screenDetails:extra.screenDetails, modernApis:extra.modernApis, evalWindowLength: evalCount, document: {compatMode: document.compatMode, characterSet: document.characterSet, contentType: document.contentType, readyState: document.readyState, visibilityState: document.visibilityState, hidden: document.hidden, hasFocus: document.hasFocus()}, location: {protocol:location.protocol, hostname:location.hostname, port:location.port, origin:location.origin}};
 }
 
 /* ============================================================
@@ -1051,6 +1052,26 @@ async function probeCanvas(){
     x.fillStyle='rgb(255,255,0)'; x.beginPath(); x.arc(75,100,50,0,2*Math.PI,true); x.closePath(); x.fill();
     x.fillStyle='rgb(255,0,255)'; x.beginPath(); x.arc(75,75,75,0,2*Math.PI,true); x.arc(75,75,25,0,2*Math.PI,true); x.fill('evenodd');
   }, {skipBlob:true, skipSha:true});
+
+  out.scenes.scene280x80Combined = await canvasSummary(280, 80, function(x){
+    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
+    x.save(); x.shadowColor='rgba(0,0,0,0.5)'; x.shadowBlur=6; x.fillStyle='#fff'; x.font='22px -apple-system,system-ui'; x.fillText('Mac 🍎 Ωж漢 0.123', 12, 30); x.restore();
+    x.save(); x.shadowColor='rgba(0,0,0,0.5)'; x.shadowBlur=6; x.fillStyle='#f7e7a1'; x.font='italic 17px Georgia'; x.fillText('Hamburgefonstiv ffi', 12, 56); x.restore();
+    x.strokeStyle='rgba(255,255,255,0.75)'; x.lineWidth=1.5; x.beginPath(); x.arc(230,24,17,0.2,Math.PI*1.7); x.stroke();
+    x.beginPath(); x.moveTo(190,62); x.bezierCurveTo(205,48,230,74,250,58); x.stroke();
+  });
+  out.scenes.sceneItalicGeorgia = await canvasSummary(280, 80, function(x){
+    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
+    x.fillStyle='#f7e7a1'; x.font='italic 17px Georgia'; x.fillText('Hamburgefonstiv ffi', 12, 48);
+  });
+  out.scenes.scene22pxAppleText = await canvasSummary(280, 80, function(x){
+    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
+    x.fillStyle='#fff'; x.font='22px -apple-system,system-ui'; x.fillText('Mac  Ωж漢 0.123', 12, 42);
+  });
+  out.scenes.scene22pxAppleEmoji = await canvasSummary(280, 80, function(x){
+    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
+    x.fillStyle='#fff'; x.font='22px -apple-system,system-ui'; x.fillText('Mac 🍎 Ωж漢 0.123', 12, 42);
+  });
 
   out.jpegEncode = await A(async function(){
     const c=document.createElement('canvas'); c.width=240; c.height=90; const x=c.getContext('2d');
@@ -1832,6 +1853,19 @@ async function probeTiming(){
     try{ const t=performance.now(); const c=document.createElement('canvas'); c.width=122; c.height=110; const x=c.getContext('2d'); x.globalCompositeOperation='multiply'; x.fillStyle='#f2f'; x.beginPath(); x.arc(40,40,40,0,Math.PI*2,true); x.fill(); const d=x.getImageData(0,0,122,110).data; o.geometry122Ms=r2(performance.now()-t); o.geometryBytes=d.length; }catch(e){ o.geometryErr=errStr(e); }
     return o;
   }, null);
+
+  out.workerMemoryPages = await A(async function(){
+    const code="onmessage=function(e){try{var n=e.data.n,stride=e.data.stride,iters=e.data.iters;var len=n*stride;var a=new Int32Array(len);var step=1041;for(var i=0;i<len;i++){a[i]=(i+step)%len;}var t=performance.now();var idx=0;for(var j=0;j<iters*50;j++){idx=a[idx];}postMessage({ms:performance.now()-t,checksum:idx});}catch(err){postMessage({err:String(err)});}};";
+    if(typeof Worker==='undefined') return {available:false};
+    try{
+      const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+      const w=new Worker(url); const out={};
+      async function run(n,stride,iters){ return await new Promise(function(resolve){ const t=setTimeout(function(){resolve({err:'timeout'});},1500); w.onmessage=function(ev){ clearTimeout(t); resolve(ev.data); }; w.postMessage({n:n,stride:stride,iters:iters}); }); }
+      out.sizes={};
+      for(const n of [9,11,13,17,25]){ const a=await run(n,1024,4000); const b=await run(n,1024,4000); out.sizes[n]={a:a,b:b}; }
+      w.terminate(); URL.revokeObjectURL(url); return out;
+    }catch(e){ return {available:true,error:errStr(e)}; }
+  }, 6000);
 
   out.sectionSnapshot = S(function(){ return {now:performance.now(), dateNow:Date.now(), memory: performance.memory?{used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize,limit:performance.memory.jsHeapSizeLimit}:null}; }, null);
 
