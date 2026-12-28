@@ -191,6 +191,8 @@ function installBehavior(){
     sc.addEventListener('scroll', function(){ behPush('scroll', {t:rel(), top:r2(sc.scrollTop), left:r2(sc.scrollLeft), h:sc.scrollHeight, ch:sc.clientHeight}); }, {passive:true});
     ['wheel','mousewheel'].forEach(function(t){ sc.addEventListener(t, function(ev){ behPush('wheel', {t:typeTime(ev), k:t, dy:r2(ev.deltaY), dx:r2(ev.deltaX), mode:ev.deltaMode, trusted:ev.isTrusted}); }, {passive:true}); });
     document.addEventListener('visibilitychange', function(){ behPush('vis', {t:rel(), hidden:document.hidden, state:document.visibilityState}); });
+    try { window.addEventListener('devicemotion', function(ev){ const a=ev.accelerationIncludingGravity||{}; const r=ev.rotationRate||{}; behPush('motion', {t:typeTime(ev), trusted:ev.isTrusted, ax:r2(a.x), ay:r2(a.y), az:r2(a.z), ra:r2(r.alpha), rb:r2(r.beta), rg:r2(r.gamma), interval:r2(ev.interval)}); }, {passive:true}); } catch(e){}
+    try { window.addEventListener('deviceorientation', function(ev){ behPush('orient', {t:typeTime(ev), trusted:ev.isTrusted, alpha:r2(ev.alpha), beta:r2(ev.beta), gamma:r2(ev.gamma), absolute:ev.absolute}); }, {passive:true}); } catch(e){}
     document.getElementById('resetBehavior').addEventListener('click', function(){ BEH.counts={}; BEH.events=[]; BEH.start=Date.now(); });
     function typeTime(ev){ return r4(performance.now()); }
   } catch(e) { BEH.error = errStr(e); }
@@ -224,6 +226,8 @@ async function probeEnvironment(){
     doNotTrack: N.doNotTrack,
     onLine: N.onLine,
     pdfViewerEnabled: N.pdfViewerEnabled,
+    javaEnabled: S(function(){ return (N.javaEnabled ? N.javaEnabled() : null); }, null),
+    globalPrivacyControl: (('globalPrivacyControl' in N) ? N.globalPrivacyControl : 'absent'),
     webdriver: N.webdriver,
     standalone: N.standalone,
     userAgentData: (N.userAgentData ? {brands:N.userAgentData.brands, mobile:N.userAgentData.mobile, platform:N.userAgentData.platform} : null)
@@ -237,7 +241,7 @@ async function probeEnvironment(){
 
   const scr = {
     width: Sc.width, height: Sc.height, availWidth: Sc.availWidth, availHeight: Sc.availHeight,
-    colorDepth: Sc.colorDepth, pixelDepth: Sc.pixelDepth, orientation: (Sc.orientation ? {type:Sc.orientation.type, angle:Sc.orientation.angle} : null),
+    colorDepth: Sc.colorDepth, pixelDepth: Sc.pixelDepth, availLeft: Sc.availLeft, availTop: Sc.availTop, left: Sc.left, top: Sc.top, orientation: (Sc.orientation ? {type:Sc.orientation.type, angle:Sc.orientation.angle} : null),
     devicePixelRatio: W.devicePixelRatio,
     inner: [W.innerWidth, W.innerHeight], outer: [W.outerWidth, W.outerHeight],
     screenXY: [W.screenX, W.screenY], screenLeftTop: [W.screenLeft, W.screenTop],
@@ -269,6 +273,8 @@ async function probeEnvironment(){
       out.dateParseSamples = [Date.parse('2026-12-17T13:45:00'), Date.parse('2026-12-17'), Date.parse('2026-12-17T13:45:00Z')];
     } catch(e){ out.dateErr = errStr(e); }
     try {
+      out.timeSample12 = new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date(2026,0,1,13,45));
+      out.dateSampleFull = new Intl.DateTimeFormat(undefined,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(2026,11,17,13,45));
       out.intlTz = Intl.DateTimeFormat('en-US',{timeZoneName:'long'}).format(new Date(2026,0,15));
       out.intlTzShort = Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).format(new Date(2026,0,15));
     } catch(e){}
@@ -301,7 +307,7 @@ async function probeEnvironment(){
     return out;
   })();
 
-  const featureNames = ['RTCPeerConnection','RTCDataChannel','RTCSessionDescription','RTCIceCandidate','RTCRtpSender','RTCRtpReceiver','mediaDevices','MediaDevices','MediaRecorder','MediaSource','ManagedMediaSource','WebKitMediaSource','VideoDecoder','AudioDecoder','VideoEncoder','AudioEncoder','ImageDecoder','WebGLRenderingContext','WebGL2RenderingContext','WebGLQuery','WebGL2ComputeRenderingContext','WebGPU','GPU','GPUAdapter','OffscreenCanvas','Worker','SharedWorker','ServiceWorker','WebAssembly','PublicKeyCredential','AuthenticatorAssertionResponse','ApplePaySession','PaymentRequest','SpeechSynthesis','SpeechSynthesisUtterance','SpeechSynthesisVoice','FontFace','FontFaceSet','ResizeObserver','IntersectionObserver','MutationObserver','PerformanceObserver','ReportingObserver','CookieStore','StorageManager','IDBFactory','caches','ClipboardItem','DeviceMotionEvent','DeviceOrientationEvent','DeviceMotionEventRotationRate','BatteryManager','AudioContext','webkitAudioContext','OfflineAudioContext','webkitOfflineAudioContext','AnalyserNode','DynamicsCompressorNode','AudioWorklet','AudioWorkletNode','WebSocket','EventSource','AbortController','TextEncoder','TextDecoder','DOMMatrix','Path2D','ImageBitmap','createImageBitmap','HTMLCanvasElement','CanvasRenderingContext2D','OffscreenCanvasRenderingContext2D','SVGTextContentElement','Intl','ResizeObserverEntry','VisualViewport','ScreenOrientation','NavigatorUAData','Touch','TouchList','TouchEvent','GestureEvent','PointerEvent','MouseEvent','KeyboardEvent','WheelEvent','InputEvent','CompositionEvent','ClipboardEvent','DragEvent','SubmitEvent','FormDataEvent','ToggleEvent','AnimationEvent','TransitionEvent','PageTransitionEvent','PromiseRejectionEvent','SecurityPolicyViolationEvent','CustomEvent','UIEvent','FocusEvent','StorageEvent'];
+  const featureNames = ['SharedArrayBuffer','Atomics','Bluetooth','BluetoothDevice','USB','NFC','HID','Serial','Gamepad','GamepadButton','Notification','PushManager','CacheStorage','VideoFrame','EncodedVideoChunk','VideoColorSpace','AudioData','MediaSession','MediaKeySession','SourceBuffer','MediaSourceHandle','AudioWorklet','WebTransport','WebSocketStream','XMLHttpRequest','XDomainRequest','RTCPeerConnection','RTCDataChannel','RTCSessionDescription','RTCIceCandidate','RTCRtpSender','RTCRtpReceiver','mediaDevices','MediaDevices','MediaRecorder','MediaSource','ManagedMediaSource','WebKitMediaSource','VideoDecoder','AudioDecoder','VideoEncoder','AudioEncoder','ImageDecoder','WebGLRenderingContext','WebGL2RenderingContext','WebGLQuery','WebGL2ComputeRenderingContext','WebGPU','GPU','GPUAdapter','OffscreenCanvas','Worker','SharedWorker','ServiceWorker','WebAssembly','PublicKeyCredential','AuthenticatorAssertionResponse','ApplePaySession','PaymentRequest','SpeechSynthesis','SpeechSynthesisUtterance','SpeechSynthesisVoice','FontFace','FontFaceSet','ResizeObserver','IntersectionObserver','MutationObserver','PerformanceObserver','ReportingObserver','CookieStore','StorageManager','IDBFactory','caches','ClipboardItem','DeviceMotionEvent','DeviceOrientationEvent','DeviceMotionEventRotationRate','BatteryManager','AudioContext','webkitAudioContext','OfflineAudioContext','webkitOfflineAudioContext','AnalyserNode','DynamicsCompressorNode','AudioWorklet','AudioWorkletNode','WebSocket','EventSource','AbortController','TextEncoder','TextDecoder','DOMMatrix','Path2D','ImageBitmap','createImageBitmap','HTMLCanvasElement','CanvasRenderingContext2D','OffscreenCanvasRenderingContext2D','SVGTextContentElement','Intl','ResizeObserverEntry','VisualViewport','ScreenOrientation','NavigatorUAData','Touch','TouchList','TouchEvent','GestureEvent','PointerEvent','MouseEvent','KeyboardEvent','WheelEvent','InputEvent','CompositionEvent','ClipboardEvent','DragEvent','SubmitEvent','FormDataEvent','ToggleEvent','AnimationEvent','TransitionEvent','PageTransitionEvent','PromiseRejectionEvent','SecurityPolicyViolationEvent','CustomEvent','UIEvent','FocusEvent','StorageEvent'];
   const types = {};
   featureNames.forEach(function(n){ types[n] = S(function(){ return typeof W[n]; }, 'err'); });
 
@@ -324,6 +330,8 @@ async function probeEnvironment(){
     }, null),
     prototypeCounts: {}
   };
+  automation.ownKeys = S(function(){ const out={}; [['window',W],['document',document],['navigator',N]].forEach(function(p){ const ks=Object.keys(p[1]||{}).sort(); out[p[0]]={n:ks.length,h:fnv(ks.join(','))}; }); return out; }, null);
+  automation.legacy = S(function(){ return {windowExternal:typeof W.external, externalString:S(function(){ return String(W.external); }, null), openDatabase:typeof W.openDatabase, bodyAddBehavior:typeof document.body.addBehavior, sendBeacon:typeof navigator.sendBeacon, XMLHttpRequest:typeof window.XMLHttpRequest}; }, null);
   [['Navigator',N],['Screen',Sc],['Document',document],['Window',W],['HTMLCanvasElement',HTMLCanvasElement.prototype],['CanvasRenderingContext2D',CanvasRenderingContext2D.prototype],['HTMLInputElement',HTMLInputElement.prototype],['Element',Element.prototype],['Event',Event.prototype],['Touch',W.Touch&&W.Touch.prototype],['TouchEvent',W.TouchEvent&&W.TouchEvent.prototype],['GestureEvent',W.GestureEvent&&W.GestureEvent.prototype],['PointerEvent',W.PointerEvent&&W.PointerEvent.prototype],['MouseEvent',W.MouseEvent&&W.MouseEvent.prototype],['KeyboardEvent',W.KeyboardEvent&&W.KeyboardEvent.prototype],['HTMLMediaElement',HTMLMediaElement.prototype]].forEach(function(pair){
     try { const names = Object.getOwnPropertyNames(pair[1]).sort(); automation.prototypeCounts[pair[0]] = {n:names.length,h:fnv(names.join(','))}; } catch(e) {}
   });
@@ -405,6 +413,22 @@ async function probeFontsAndText(){
     });
     host.remove();
     return {hash:fnv(all.join('~')), rows:rows};
+  }, null);
+
+  out.fontPreferences = S(function(){
+    const c=document.createElement('canvas'); c.width=300; c.height=60; const x=c.getContext('2d');
+    const fams={default:'',serif:'serif',sans:'sans-serif',mono:'monospace',apple:'-apple-system',system:'system-ui'};
+    const o={};
+    Object.keys(fams).forEach(function(k){ x.font='16px '+(fams[k]||'system-ui'); const m=x.measureText(PHRASE2); o[k]=r4(m.width); });
+    return {widths:o, hash:fnv(JSON.stringify(o))};
+  }, null);
+
+  out.emojiMetrics = S(function(){
+    const c=document.createElement('canvas'); c.width=200; c.height=80; const x=c.getContext('2d');
+    x.font='32px "Apple Color Emoji", system-ui';
+    const m=x.measureText(EMOJI_SEQ);
+    const o={width:r4(m.width), left:m.actualBoundingBoxLeft!==undefined?r4(m.actualBoundingBoxLeft):null, right:m.actualBoundingBoxRight!==undefined?r4(m.actualBoundingBoxRight):null, asc:m.actualBoundingBoxAscent!==undefined?r4(m.actualBoundingBoxAscent):null, desc:m.actualBoundingBoxDescent!==undefined?r4(m.actualBoundingBoxDescent):null};
+    return o;
   }, null);
 
   out.localFonts = await A(async function(){
@@ -547,6 +571,15 @@ async function probeCanvas(){
   });
   out.scenes.smallTextOnly400 = await canvasSummary(400, 60, function(x){
     x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 6, 19);
+  });
+  out.scenes.smallText300x80 = await canvasSummary(300, 80, function(x){
+    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 6, 19);
+  });
+  out.scenes.smallText400x61 = await canvasSummary(400, 61, function(x){
+    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 6, 19);
+  });
+  out.scenes.smallText400x60Plain = await canvasSummary(400, 60, function(x){
+    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P, 6, 22);
   });
   out.scenes.smallTextBig640 = await canvasSummary(640, 140, function(x){
     x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 10, 30);
@@ -708,7 +741,7 @@ async function probeFormsAndLayout(){
   } catch(e){ out.error = errStr(e); }
 
   out.mediaQueries = S(function(){
-    const qs = ['(prefers-color-scheme: light)','(prefers-color-scheme: dark)','(prefers-reduced-motion: reduce)','(prefers-reduced-motion: no-preference)','(prefers-contrast: more)','(prefers-contrast: less)','(prefers-contrast: custom)','(forced-colors: active)','(inverted-colors: inverted)','(color-gamut: srgb)','(color-gamut: p3)','(color-gamut: rec2020)','(dynamic-range: standard)','(dynamic-range: high)','(video-dynamic-range: standard)','(video-dynamic-range: high)','(monochrome)','(prefers-reduced-transparency: reduce)','(prefers-reduced-data: reduce)','(pointer: coarse)','(pointer: fine)','(any-pointer: coarse)','(any-pointer: fine)','(hover: hover)','(hover: none)','(any-hover: hover)','(any-hover: none)','(display-mode: standalone)','(display-mode: browser)','(display-mode: fullscreen)','(orientation: portrait)','(orientation: landscape)','(update: fast)','(overflow-block: scroll)','(scripting: enabled)','(min-device-width: 320px)','(max-device-width: 500px)'];
+    const qs = ['(min-resolution: 1dppx)','(min-resolution: 2dppx)','(min-resolution: 3dppx)','(prefers-color-scheme: light)','(prefers-color-scheme: dark)','(prefers-reduced-motion: reduce)','(prefers-reduced-motion: no-preference)','(prefers-contrast: more)','(prefers-contrast: less)','(prefers-contrast: custom)','(forced-colors: active)','(inverted-colors: inverted)','(color-gamut: srgb)','(color-gamut: p3)','(color-gamut: rec2020)','(dynamic-range: standard)','(dynamic-range: high)','(video-dynamic-range: standard)','(video-dynamic-range: high)','(monochrome)','(prefers-reduced-transparency: reduce)','(prefers-reduced-data: reduce)','(pointer: coarse)','(pointer: fine)','(any-pointer: coarse)','(any-pointer: fine)','(hover: hover)','(hover: none)','(any-hover: hover)','(any-hover: none)','(display-mode: standalone)','(display-mode: browser)','(display-mode: fullscreen)','(orientation: portrait)','(orientation: landscape)','(update: fast)','(overflow-block: scroll)','(scripting: enabled)','(min-device-width: 320px)','(max-device-width: 500px)'];
     const o={}; qs.forEach(function(q){ try{ o[q]=matchMedia(q).matches; }catch(e){ o[q]='err'; } }); return o;
   }, null);
 
@@ -725,6 +758,19 @@ async function probeFormsAndLayout(){
 
   out.viewportUnits = S(function(){
     const el=document.createElement('div'); el.style.cssText='position:absolute;left:-9999px;top:0;width:100vw;height:100dvh;padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(el); const r=el.getBoundingClientRect(); const o={vw:r4(r.width),dvh:r4(r.height),inner:[innerWidth,innerHeight],outer:[outerWidth,outerHeight],dpr:devicePixelRatio}; el.remove(); return o;
+  }, null);
+
+  out.systemColors = S(function(){
+    const names=['Canvas','CanvasText','LinkText','VisitedText','ActiveText','ButtonFace','ButtonText','ButtonBorder','Field','FieldText','Highlight','HighlightText','SelectedItem','SelectedItemText','Mark','MarkText','GrayText','AccentColor','AccentColorText'];
+    const host=document.createElement('div'); host.style.cssText='position:absolute;left:-9999px;top:0'; document.body.appendChild(host);
+    const o={};
+    names.forEach(function(n){ const el=document.createElement('span'); el.style.color=n; host.appendChild(el); try{ o[n]=getComputedStyle(el).color; }catch(e){ o[n]='err'; } host.removeChild(el); });
+    host.remove(); return {colors:o, hash:fnv(JSON.stringify(o))};
+  }, null);
+  out.adBlock = S(function(){
+    const el=document.createElement('div'); el.className='adsbox ad-banner ads'; el.style.cssText='position:absolute;left:-9999px;top:0;width:12px;height:12px;'; document.body.appendChild(el);
+    const h=el.offsetHeight, w=el.offsetWidth; el.remove();
+    return {height:h,width:w,blocked:(h===0||w===0)};
   }, null);
 
   return out;
@@ -808,7 +854,7 @@ async function probeEvents(){
   out.permissions = await A(async function(){
     const res={notification: (('Notification' in W) ? Notification.permission : 'absent'), queries:{}};
     if (navigator.permissions && navigator.permissions.query) {
-      const names=['notifications','geolocation','camera','microphone','clipboard-read','clipboard-write','accelerometer','gyroscope','magnetometer','ambient-light-sensor','device-orientation','midi'];
+      const names=['notifications','geolocation','camera','microphone','clipboard-read','clipboard-write','accelerometer','gyroscope','magnetometer','ambient-light-sensor','device-orientation','midi','payment','push','speaker','persistent-storage','screen-wake-lock','local-fonts','window-placement','background-sync','accessibility-events'];
       for (const qn of names) {
         try { const st=await Promise.race([navigator.permissions.query({name:qn}).then(function(x){return x.state;}), sleep(600).then(function(){return 'timeout';})]); res.queries[qn]=st; } catch(e){ res.queries[qn]='err:'+((e&&e.name)||'') } }
     }
@@ -830,7 +876,7 @@ async function probeGraphics(){
     const gl=c.getContext('webgl2');
     if (!gl) return {ok:false};
     const dbg=gl.getExtension('WEBGL_debug_renderer_info');
-    const W={ok:true, ver:gl.getParameter(gl.VERSION), sl:gl.getParameter(gl.SHADING_LANGUAGE_VERSION), vendor:dbg?gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL):null, renderer:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):null};
+    const W={ok:true, ver:gl.getParameter(gl.VERSION), sl:gl.getParameter(gl.SHADING_LANGUAGE_VERSION), vendor:dbg?gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL):null, renderer:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):null, contextAttributes:S(function(){return gl.getContextAttributes();},null), loseContextExt:!!gl.getExtension('WEBGL_lose_context')};
     const pn=['MAX_TEXTURE_SIZE','MAX_RENDERBUFFER_SIZE','MAX_VIEWPORT_DIMS','MAX_CUBE_MAP_TEXTURE_SIZE','MAX_TEXTURE_MAX_ANISOTROPY_EXT','MAX_3D_TEXTURE_SIZE','MAX_ARRAY_TEXTURE_LAYERS','MAX_TEXTURE_IMAGE_UNITS','MAX_VERTEX_TEXTURE_IMAGE_UNITS','MAX_COMBINED_TEXTURE_IMAGE_UNITS','MAX_VERTEX_ATTRIBS','MAX_VERTEX_UNIFORM_VECTORS','MAX_VARYING_VECTORS','MAX_FRAGMENT_UNIFORM_VECTORS','MAX_SAMPLES','MAX_COLOR_ATTACHMENTS','MAX_DRAW_BUFFERS','MAX_UNIFORM_BUFFER_BINDINGS','MAX_UNIFORM_BLOCK_SIZE','MAX_TEXTURE_LOD_BIAS','ALIASED_LINE_WIDTH_RANGE','ALIASED_POINT_SIZE_RANGE','MAX_ELEMENT_INDEX','MAX_ELEMENTS_INDICES','MAX_ELEMENTS_VERTICES','MAX_TEXTURE_MAX_ANISOTROPY_EXT','MAX_VERTEX_OUTPUT_COMPONENTS','MAX_FRAGMENT_INPUT_COMPONENTS','MAX_SAMPLES','MAX_SERVER_WAIT_TIMEOUT','MAX_COMBINED_TEXTURE_IMAGE_UNITS','MAX_DRAW_BUFFERS'];
     const params={}; for (const p of pn){ try{ const v=gl[p]!==undefined?gl.getParameter(gl[p]):undefined; if (v!==undefined&&v!==null) params[p]=(v instanceof Float32Array||v instanceof Int32Array||v instanceof Uint32Array)?Array.from(v):v; }catch(e){} }
     W.params=params; W.paramsHash=hashObj(params); W.paramsHash2=fnv(JSON.stringify(params));
@@ -871,7 +917,7 @@ async function probeGraphics(){
     if(!gl) return {ok:false};
     const dbg=gl.getExtension('WEBGL_debug_renderer_info'); const exts=(gl.getSupportedExtensions()||[]).sort();
     const params={}; ['MAX_TEXTURE_SIZE','MAX_RENDERBUFFER_SIZE','MAX_VIEWPORT_DIMS','MAX_CUBE_MAP_TEXTURE_SIZE','MAX_TEXTURE_IMAGE_UNITS','MAX_VERTEX_TEXTURE_IMAGE_UNITS','MAX_COMBINED_TEXTURE_IMAGE_UNITS','MAX_VERTEX_ATTRIBS','MAX_VERTEX_UNIFORM_VECTORS','MAX_VARYING_VECTORS','MAX_FRAGMENT_UNIFORM_VECTORS','ALIASED_LINE_WIDTH_RANGE','ALIASED_POINT_SIZE_RANGE'].forEach(function(p){ try{const v=gl.getParameter(gl[p]); if(v!==undefined&&v!==null) params[p]=(v instanceof Float32Array||v instanceof Int32Array)?Array.from(v):v;}catch(e){} });
-    return {ok:true, ver:gl.getParameter(gl.VERSION), vendor:dbg?gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL):null, renderer:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):null, extCount:exts.length, extHash:fnv(exts.join(',')), params:params, paramsHash:fnv(JSON.stringify(params))};
+    return {ok:true, ver:gl.getParameter(gl.VERSION), vendor:dbg?gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL):null, renderer:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):null, contextAttributes:S(function(){return gl.getContextAttributes();},null), extCount:exts.length, extHash:fnv(exts.join(',')), params:params, paramsHash:fnv(JSON.stringify(params))};
   }, 4000);
 
   out.webgpu = await A(async function(){
@@ -905,6 +951,18 @@ async function probeAudioMedia(){
     const ch=buf.getChannelData(0); let sum=0, sumLate=0, sumMiddle=0; for(let i=0;i<ch.length;i++){ const v=Math.abs(ch[i]); sum+=v; if(i>=1000) sumLate+=v; if(i>=2000&&i<4000) sumMiddle+=v; }
     let samples=[]; [0,500,1000,2000,2500,4500,4999].forEach(function(i){ if(i<ch.length) samples.push(+ch[i].toFixed(10)); });
     return {available:true, sampleRate:r.sampleRate, length:ch.length, sum:+sum.toFixed(6), sumFrom1000:+sumLate.toFixed(6), sumMid:+sumMiddle.toFixed(6), samples:samples, bytesHash:fnvBytes(new Uint8Array(buf.getChannelData(0).buffer)), state:r.state};
+  }, 9000);
+
+  out.offlineAudio10k = await A(async function(){
+    const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(!OAC) return {available:false};
+    const r=new OAC(1,5000,44100);
+    const osc=r.createOscillator(); osc.type='triangle'; osc.frequency.value=10000;
+    const comp=r.createDynamicsCompressor(); comp.threshold.value=-50; comp.knee.value=40; comp.ratio.value=12; comp.attack.value=0; comp.release.value=0.25;
+    osc.connect(comp); comp.connect(r.destination); osc.start(0);
+    const buf=await Promise.race([r.startRendering(), sleep(8000).then(function(){throw new Error('render timeout');})]);
+    const ch=buf.getChannelData(0); let sum=0; for(let i=4500;i<ch.length;i++) sum+=Math.abs(ch[i]);
+    return {available:true, sampleRate:r.sampleRate, length:ch.length, sum:+sum.toFixed(14), sampleFirst:ch.slice(0,4).map(function(x){return +x.toFixed(10);})};
   }, 9000);
 
   out.offlineAudio48 = await A(async function(){
@@ -1185,6 +1243,11 @@ async function probeStorage(){
     });
   }, 4000);
 
+  out.storageAccessResult = await A(async function(){
+    if (typeof document.hasStorageAccess !== 'function') return {available:false};
+    try { const v=await Promise.race([document.hasStorageAccess(), sleep(1200).then(function(){return 'timeout';})]); return {available:true, hasStorageAccess:v, isPromise:typeof v==='object'}; } catch(e){ return {available:true, error:errStr(e)}; }
+  }, 2000);
+
   out.misc = S(function(){
     const o={
       serviceWorker: ('serviceWorker' in navigator), caches: (typeof window.caches),
@@ -1269,6 +1332,7 @@ async function probeNetworkMisc(){
       return {ok:true, val:r.instance.exports.f(), compileMs:+ms.toFixed(3), mem:new WebAssembly.Memory({initial:1}).buffer.byteLength};
     } catch(e){ return {ok:false,error:errStr(e)}; }
   }, 2000);
+  out.legacy = S(function(){ return {openDatabase:typeof window.openDatabase, bodyAddBehavior:typeof document.body.addBehavior, windowExternal:typeof window.external, externalString:S(function(){return String(window.external);},null), sendBeacon:typeof navigator.sendBeacon, XMLHttpRequest:typeof window.XMLHttpRequest, Notification:typeof window.Notification, SharedArrayBuffer:typeof window.SharedArrayBuffer, Atomics:typeof window.Atomics}; }, null);
   out.domMisc = S(function(){
     const o={};
     try{ o.documentElementClient=[document.documentElement.clientWidth,document.documentElement.clientHeight]; }catch(e){}
