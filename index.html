@@ -1369,9 +1369,9 @@ async function probeGraphics(){
     if(!ad) return {available:true, adapter:null};
     const feats=Array.from(ad.features||[]).sort();
     const info=ad.info?{vendor:ad.info.vendor,architecture:ad.info.architecture,device:ad.info.device,description:ad.info.description}:null;
-    const limits={}; try{ for(const k in ad.limits||{}){ const v=ad.limits[k]; if(typeof v==='number'||typeof v==='bigint') limits[k]=String(v); } }catch(e){}
+    const limits={}; try{ Object.keys(ad.limits||{}).sort().forEach(function(k){ const v=ad.limits[k]; if(typeof v==='number'||typeof v==='bigint') limits[k]=String(v); }); }catch(e){}
     const o={available:true, adapter:{features:feats, featureCount:feats.length, featureHash:fnv(feats.join(',')), info:info, limits:limits, limitsHash:fnv(JSON.stringify(limits))}};
-    try { const dev=await Promise.race([ad.requestDevice(), sleep(2500).then(function(){return null;})]); if(dev){ const df=Array.from(dev.features||[]).sort(); o.device={features:df, featureCount:df.length, featureHash:fnv(df.join(',')), limitsHash:fnv(JSON.stringify(dev.limits||{}))}; try{dev.destroy&&dev.destroy();}catch(e){} } else o.device=null; } catch(e){ o.device={error:errStr(e)}; }
+    try { const dev=await Promise.race([ad.requestDevice(), sleep(2500).then(function(){return null;})]); if(dev){ const df=Array.from(dev.features||[]).sort(); const dlim={}; try{ Object.keys(dev.limits||{}).sort().forEach(function(k){ const v=dev.limits[k]; if(typeof v==='number'||typeof v==='bigint') dlim[k]=String(v); }); }catch(e){} o.device={features:df, featureCount:df.length, featureHash:fnv(df.join(',')), limitsCount:Object.keys(dlim).length, limitsHash:fnv(JSON.stringify(dlim))}; try{dev.destroy&&dev.destroy();}catch(e){} } else o.device=null; } catch(e){ o.device={error:errStr(e)}; }
     o.preferredFormat = S(function(){ return navigator.gpu.getPreferredCanvasFormat ? navigator.gpu.getPreferredCanvasFormat() : null; }, null);
     o.wgslLanguageFeatures = S(function(){ return Array.from(navigator.gpu.wgslLanguageFeatures || []).sort(); }, null);
     o.adapterFallback = (ad && typeof ad.isFallbackAdapter==='boolean') ? ad.isFallbackAdapter : null;
