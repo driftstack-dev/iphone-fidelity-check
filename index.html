@@ -188,6 +188,7 @@ function installBehavior(){
     });
     inp.addEventListener('input', function(ev){ behPush('input', {t:typeTime(ev), k:'input', trusted:ev.isTrusted, it:ev.inputType, len:inp.value.length}); });
     inp.addEventListener('compositionstart', function(ev){ behPush('comp', {t:typeTime(ev), k:'compositionstart', data:ev.data}); });
+    ['copy','cut','paste','select','focus','blur'].forEach(function(t){ inp.addEventListener(t, function(ev){ behPush('inp', {t:typeTime(ev), k:t, trusted:ev.isTrusted, len:inp.value.length, sel:[inp.selectionStart,inp.selectionEnd]}); }); });
     sc.addEventListener('scroll', function(){ behPush('scroll', {t:rel(), top:r2(sc.scrollTop), left:r2(sc.scrollLeft), h:sc.scrollHeight, ch:sc.clientHeight}); }, {passive:true});
     ['wheel','mousewheel'].forEach(function(t){ sc.addEventListener(t, function(ev){ behPush('wheel', {t:typeTime(ev), k:t, dy:r2(ev.deltaY), dx:r2(ev.deltaX), mode:ev.deltaMode, trusted:ev.isTrusted}); }, {passive:true}); });
     document.addEventListener('visibilitychange', function(){ behPush('vis', {t:rel(), hidden:document.hidden, state:document.visibilityState}); });
@@ -307,7 +308,7 @@ async function probeEnvironment(){
     return out;
   })();
 
-  const featureNames = ['SharedArrayBuffer','Atomics','Bluetooth','BluetoothDevice','USB','NFC','HID','Serial','Gamepad','GamepadButton','Notification','PushManager','CacheStorage','VideoFrame','EncodedVideoChunk','VideoColorSpace','AudioData','MediaSession','MediaKeySession','SourceBuffer','MediaSourceHandle','AudioWorklet','WebTransport','WebSocketStream','XMLHttpRequest','XDomainRequest','RTCPeerConnection','RTCDataChannel','RTCSessionDescription','RTCIceCandidate','RTCRtpSender','RTCRtpReceiver','mediaDevices','MediaDevices','MediaRecorder','MediaSource','ManagedMediaSource','WebKitMediaSource','VideoDecoder','AudioDecoder','VideoEncoder','AudioEncoder','ImageDecoder','WebGLRenderingContext','WebGL2RenderingContext','WebGLQuery','WebGL2ComputeRenderingContext','WebGPU','GPU','GPUAdapter','OffscreenCanvas','Worker','SharedWorker','ServiceWorker','WebAssembly','PublicKeyCredential','AuthenticatorAssertionResponse','ApplePaySession','PaymentRequest','SpeechSynthesis','SpeechSynthesisUtterance','SpeechSynthesisVoice','FontFace','FontFaceSet','ResizeObserver','IntersectionObserver','MutationObserver','PerformanceObserver','ReportingObserver','CookieStore','StorageManager','IDBFactory','caches','ClipboardItem','DeviceMotionEvent','DeviceOrientationEvent','DeviceMotionEventRotationRate','BatteryManager','AudioContext','webkitAudioContext','OfflineAudioContext','webkitOfflineAudioContext','AnalyserNode','DynamicsCompressorNode','AudioWorklet','AudioWorkletNode','WebSocket','EventSource','AbortController','TextEncoder','TextDecoder','DOMMatrix','Path2D','ImageBitmap','createImageBitmap','HTMLCanvasElement','CanvasRenderingContext2D','OffscreenCanvasRenderingContext2D','SVGTextContentElement','Intl','ResizeObserverEntry','VisualViewport','ScreenOrientation','NavigatorUAData','Touch','TouchList','TouchEvent','GestureEvent','PointerEvent','MouseEvent','KeyboardEvent','WheelEvent','InputEvent','CompositionEvent','ClipboardEvent','DragEvent','SubmitEvent','FormDataEvent','ToggleEvent','AnimationEvent','TransitionEvent','PageTransitionEvent','PromiseRejectionEvent','SecurityPolicyViolationEvent','CustomEvent','UIEvent','FocusEvent','StorageEvent'];
+  const featureNames = ['ShadowRoot','opera','Notification','MediaSession','SharedArrayBuffer','Atomics','Bluetooth','BluetoothDevice','USB','NFC','HID','Serial','Gamepad','GamepadButton','Notification','PushManager','CacheStorage','VideoFrame','EncodedVideoChunk','VideoColorSpace','AudioData','MediaSession','MediaKeySession','SourceBuffer','MediaSourceHandle','AudioWorklet','WebTransport','WebSocketStream','XMLHttpRequest','XDomainRequest','RTCPeerConnection','RTCDataChannel','RTCSessionDescription','RTCIceCandidate','RTCRtpSender','RTCRtpReceiver','mediaDevices','MediaDevices','MediaRecorder','MediaSource','ManagedMediaSource','WebKitMediaSource','VideoDecoder','AudioDecoder','VideoEncoder','AudioEncoder','ImageDecoder','WebGLRenderingContext','WebGL2RenderingContext','WebGLQuery','WebGL2ComputeRenderingContext','WebGPU','GPU','GPUAdapter','OffscreenCanvas','Worker','SharedWorker','ServiceWorker','WebAssembly','PublicKeyCredential','AuthenticatorAssertionResponse','ApplePaySession','PaymentRequest','SpeechSynthesis','SpeechSynthesisUtterance','SpeechSynthesisVoice','FontFace','FontFaceSet','ResizeObserver','IntersectionObserver','MutationObserver','PerformanceObserver','ReportingObserver','CookieStore','StorageManager','IDBFactory','caches','ClipboardItem','DeviceMotionEvent','DeviceOrientationEvent','DeviceMotionEventRotationRate','BatteryManager','AudioContext','webkitAudioContext','OfflineAudioContext','webkitOfflineAudioContext','AnalyserNode','DynamicsCompressorNode','AudioWorklet','AudioWorkletNode','WebSocket','EventSource','AbortController','TextEncoder','TextDecoder','DOMMatrix','Path2D','ImageBitmap','createImageBitmap','HTMLCanvasElement','CanvasRenderingContext2D','OffscreenCanvasRenderingContext2D','SVGTextContentElement','Intl','ResizeObserverEntry','VisualViewport','ScreenOrientation','NavigatorUAData','Touch','TouchList','TouchEvent','GestureEvent','PointerEvent','MouseEvent','KeyboardEvent','WheelEvent','InputEvent','CompositionEvent','ClipboardEvent','DragEvent','SubmitEvent','FormDataEvent','ToggleEvent','AnimationEvent','TransitionEvent','PageTransitionEvent','PromiseRejectionEvent','SecurityPolicyViolationEvent','CustomEvent','UIEvent','FocusEvent','StorageEvent'];
   const types = {};
   featureNames.forEach(function(n){ types[n] = S(function(){ return typeof W[n]; }, 'err'); });
 
@@ -331,7 +332,7 @@ async function probeEnvironment(){
     prototypeCounts: {}
   };
   automation.ownKeys = S(function(){ const out={}; [['window',W],['document',document],['navigator',N]].forEach(function(p){ const ks=Object.keys(p[1]||{}).sort(); out[p[0]]={n:ks.length,h:fnv(ks.join(','))}; }); return out; }, null);
-  automation.legacy = S(function(){ return {windowExternal:typeof W.external, externalString:S(function(){ return String(W.external); }, null), openDatabase:typeof W.openDatabase, bodyAddBehavior:typeof document.body.addBehavior, sendBeacon:typeof navigator.sendBeacon, XMLHttpRequest:typeof window.XMLHttpRequest}; }, null);
+  automation.legacy = S(function(){ return {windowExternal:typeof W.external, externalString:S(function(){ return String(W.external); }, null), openDatabase:typeof W.openDatabase, bodyAddBehavior:typeof document.body.addBehavior, sendBeacon:typeof navigator.sendBeacon, XMLHttpRequest:typeof window.XMLHttpRequest, opera:typeof W.opera, flash:S(function(){ return !!(N.mimeTypes['application/x-shockwave-flash'] || N.plugins['Shockwave Flash']); }, null)}; }, null);
   [['Navigator',N],['Screen',Sc],['Document',document],['Window',W],['HTMLCanvasElement',HTMLCanvasElement.prototype],['CanvasRenderingContext2D',CanvasRenderingContext2D.prototype],['HTMLInputElement',HTMLInputElement.prototype],['Element',Element.prototype],['Event',Event.prototype],['Touch',W.Touch&&W.Touch.prototype],['TouchEvent',W.TouchEvent&&W.TouchEvent.prototype],['GestureEvent',W.GestureEvent&&W.GestureEvent.prototype],['PointerEvent',W.PointerEvent&&W.PointerEvent.prototype],['MouseEvent',W.MouseEvent&&W.MouseEvent.prototype],['KeyboardEvent',W.KeyboardEvent&&W.KeyboardEvent.prototype],['HTMLMediaElement',HTMLMediaElement.prototype]].forEach(function(pair){
     try { const names = Object.getOwnPropertyNames(pair[1]).sort(); automation.prototypeCounts[pair[0]] = {n:names.length,h:fnv(names.join(','))}; } catch(e) {}
   });
@@ -345,8 +346,10 @@ async function probeEnvironment(){
     return {samples: samples.map(function(x){return String(x);}), hash: fnv(samples.join('|'))};
   }, null);
 
+  const shadowTest = S(function(){ const d=document.createElement('div'); const sr=d.attachShadow({mode:'open'}); sr.innerHTML='<span>x</span>'; return !!(d.shadowRoot && d.shadowRoot.querySelector('span')); }, null);
+  const coherence = S(function(){ return {screenRatio:r4(Sc.width/Sc.height), availRatio:r4(Sc.availWidth/Sc.availHeight), platformMatchesUA:(/iPhone/.test(N.userAgent) === (N.platform==='iPhone')), languageInLanguages:(Array.isArray(Array.from(N.languages||[])) && Array.from(N.languages||[]).indexOf(N.language)>=0), innerOuterDiff:[W.outerWidth-W.innerWidth, W.outerHeight-W.innerHeight], screenVsAvailDiff:[Sc.width-Sc.availWidth, Sc.height-Sc.availHeight], timezoneOffsetNow:(new Date()).getTimezoneOffset()}; }, null);
   let evalCount = 0; try { evalCount = W.length; } catch(e){}
-  return {navigator: nav, screen: scr, timezone: tz, features: types, automation: automation, math: math, evalWindowLength: evalCount, document: {compatMode: document.compatMode, characterSet: document.characterSet, contentType: document.contentType, readyState: document.readyState, visibilityState: document.visibilityState, hidden: document.hidden, hasFocus: document.hasFocus()}, location: {protocol:location.protocol, hostname:location.hostname, port:location.port, origin:location.origin}};
+  return {navigator: nav, screen: scr, timezone: tz, features: types, automation: automation, math: math, shadowDOM:shadowTest, coherence:coherence, evalWindowLength: evalCount, document: {compatMode: document.compatMode, characterSet: document.characterSet, contentType: document.contentType, readyState: document.readyState, visibilityState: document.visibilityState, hidden: document.hidden, hasFocus: document.hasFocus()}, location: {protocol:location.protocol, hostname:location.hostname, port:location.port, origin:location.origin}};
 }
 
 /* ============================================================
@@ -667,6 +670,11 @@ async function probeCanvas(){
       ifr.remove(); return {len:url.length,fnv:fnv(url),px:fnvBytes(px)};
     }catch(e){ try{ifr.remove();}catch(_){} return {error:errStr(e)}; }
   }, 4000);
+
+  out.windingTest = S(function(){
+    const c=document.createElement('canvas'); c.width=60; c.height=60; const x=c.getContext('2d'); x.rect(0,0,20,20); x.rect(4,4,12,12);
+    return {evenodd:x.isPointInPath(10,10,'evenodd'), nonzero:x.isPointInPath(10,10,'nonzero'), attr:typeof x.getContextAttributes==='function'?x.getContextAttributes():null};
+  }, null);
 
   return out;
 }
@@ -1174,7 +1182,7 @@ async function probeTiming(){
     const code="onmessage=function(e){var end=e.data.iters,x=0;for(var i=0;i<end;i++){x=(x+Math.sqrt(i%1000))%100000;}postMessage(x);};";
     let blobURL; try{ blobURL=URL.createObjectURL(new Blob([code],{type:'text/javascript'})); }catch(e){ return {error:errStr(e)}; }
     function runK(k,iters){ return new Promise(function(resolve,reject){ const ws=[], t0=Date.now(); let done=0; const to=setTimeout(function(){ ws.forEach(function(x){ try{x.terminate();}catch(_){}}); reject(new Error('worker timeout')); }, 5000); for(let i=0;i<k;i++){ const w=new Worker(blobURL); ws.push(w); w.onerror=function(ev){ clearTimeout(to); reject(new Error('worker error')); }; w.onmessage=function(){ if(++done===k){ clearTimeout(to); const dt=Date.now()-t0; ws.forEach(function(x){ try{x.terminate();}catch(_){}}); resolve(dt); } }; } ws.forEach(function(w){ w.postMessage({iters:iters}); }); }); }
-    const ITERS=3000000; const o={advertised:advertised, series:[]};
+    const ITERS=4000000; const o={advertised:advertised, series:[]};
     try{ await runK(1,ITERS); }catch(e){ o.warmErr=errStr(e); }
     const Ks=[1,2,3,4,6,8,12,16]; const t0=Date.now();
     for(const k of Ks){ try{ const a=await runK(k,ITERS), b=await runK(k,ITERS); o.series.push({k:k, ms:Math.min(a,b), both:[a,b]}); }catch(e){ o.series.push({k:k,err:errStr(e)}); } }
