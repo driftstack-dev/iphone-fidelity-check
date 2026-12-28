@@ -418,6 +418,20 @@ async function probeFontsAndText(){
     return {hash:fnv(all.join('~')), rows:rows};
   }, null);
 
+  out.row24Check = S(function(){
+    const txt='Sphinx of black quartz, judge my vow 0123456789';
+    const sizes=['11pt','13pt','14.4px','17.5px'];
+    const fams=['system-ui','-apple-system'];
+    const c=document.createElement('canvas'); c.width=600; c.height=80; const x=c.getContext('2d');
+    const host=document.createElement('div'); host.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre'; document.body.appendChild(host);
+    const o={};
+    fams.forEach(function(fam){ sizes.forEach(function(sz){ const key=fam+'|'+sz; x.font=sz+' '+fam; const m=x.measureText(txt);
+      const s=document.createElement('span'); s.style.font=sz+' '+fam; s.textContent=txt; host.appendChild(s); const r=s.getBoundingClientRect(); host.removeChild(s);
+      o[key]={canvasW:r4(m.width), asc:r4(m.actualBoundingBoxAscent), desc:r4(m.actualBoundingBoxDescent), domW:r4(r.width), domH:r4(r.height)};
+    }); });
+    host.remove(); o.hash=fnv(JSON.stringify(o)); return o;
+  }, null);
+
   out.fontPreferences = S(function(){
     const c=document.createElement('canvas'); c.width=300; c.height=60; const x=c.getContext('2d');
     const fams={default:'',serif:'serif',sans:'sans-serif',mono:'monospace',apple:'-apple-system',system:'system-ui'};
