@@ -2260,6 +2260,14 @@ async function main(){
   const json=JSON.stringify(R);
   window.__RESULT__=R;
   outEl.textContent=json;
+  // hidden 60k-char result parts for DOM extractors that cap single-value reads at 100k chars
+  try {
+    for (let i=0;i<Math.ceil(json.length/60000);i++){
+      let pel=document.getElementById('ds_part_'+i);
+      if(!pel){ pel=document.createElement('pre'); pel.id='ds_part_'+i; pel.hidden=true; pel.style.display='none'; pel.setAttribute('aria-hidden','true'); document.body.appendChild(pel); }
+      pel.textContent=json.slice(i*60000,(i+1)*60000);
+    }
+  } catch(e){}
   statusEl.innerHTML='<span class="ok">DONE</span> · JSON ready (' + json.length + ' chars)';
   document.title='DONE — iPhone Fidelity Check';
   try{ localStorage.setItem('ds_fc_last', json.slice(0, 200000)); }catch(e){}
