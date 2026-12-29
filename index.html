@@ -244,7 +244,6 @@ function behaviorSummary(){
       touch:{count:touchEvents.length, maxForce:r2(touchForce)},
       keyboard:{downs:keyDowns.length, ups:keyUps.length, interKeyMs:keyIntervals.slice(0,80), interKeyMean:keyIntervals.length?r2(keyIntervals.reduce(function(a,b){return a+b;},0)/keyIntervals.length):0, dwellMean:dwellN?r2(dwellSum/dwellN):0, backspaces:backspaces, printable:printable},
       scroll:{events:scrolls.length, delta:r2(scrollDelta)},
-      liveness:{touch:touchEvents.length>=2, mouse:BEH.counts['mouse']>=2, pointer:ptr.length>=3, keyboard:keyDowns.length>=2, scroll:scrolls.length>=1},
       digest:digest
     };
   } catch(e){ return {error:errStr(e)}; }
@@ -468,20 +467,6 @@ async function probeFontsAndText(){
     return {hash:fnv(all.join('~')), rows:rows};
   }, null);
 
-  out.row24Check = S(function(){
-    const txt='Sphinx of black quartz, judge my vow 0123456789';
-    const sizes=['11pt','13pt','14.4px','17.5px'];
-    const fams=['system-ui','-apple-system'];
-    const c=document.createElement('canvas'); c.width=600; c.height=80; const x=c.getContext('2d');
-    const host=document.createElement('div'); host.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre'; document.body.appendChild(host);
-    const o={};
-    fams.forEach(function(fam){ sizes.forEach(function(sz){ const key=fam+'|'+sz; x.font=sz+' '+fam; const m=x.measureText(txt);
-      const s=document.createElement('span'); s.style.font=sz+' '+fam; s.textContent=txt; host.appendChild(s); const r=s.getBoundingClientRect(); host.removeChild(s);
-      o[key]={canvasW:r4(m.width), asc:r4(m.actualBoundingBoxAscent), desc:r4(m.actualBoundingBoxDescent), domW:r4(r.width), domH:r4(r.height)};
-    }); });
-    host.remove(); o.hash=fnv(JSON.stringify(o)); return o;
-  }, null);
-
   out.fontPreferences = S(function(){
     const c=document.createElement('canvas'); c.width=300; c.height=60; const x=c.getContext('2d');
     const fams={default:'',serif:'serif',sans:'sans-serif',mono:'monospace',apple:'-apple-system',system:'system-ui'};
@@ -650,27 +635,6 @@ async function probeCanvas(){
     x.fillStyle='#f7f3e8'; x.fillRect(0,0,360,90);
     x.fillStyle='#0b4f6c'; x.font='16px Arial'; x.textBaseline='top'; x.fillText(P, 8, 8);
     x.fillStyle='#d97706'; x.font='13pt system-ui'; x.fillText(P2, 8, 34);
-  });
-  out.scenes.smallText400 = await canvasSummary(400, 60, function(x){
-    x.fillStyle='#e85d04'; x.fillRect(96, 3, 48, 14);
-    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 6, 19);
-    x.fillStyle='rgba(20,120,80,0.45)'; x.font='18pt Arial'; x.fillText(P + E, 8, 48);
-  });
-  out.scenes.smallTextOnly400 = await canvasSummary(400, 60, function(x){
-    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 6, 19);
-  });
-  out.scenes.smallText300x80 = await canvasSummary(300, 80, function(x){
-    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 6, 19);
-  });
-  out.scenes.smallText400x61 = await canvasSummary(400, 61, function(x){
-    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 6, 19);
-  });
-  out.scenes.smallText400x60Plain = await canvasSummary(400, 60, function(x){
-    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P, 6, 22);
-  });
-  out.scenes.smallTextBig640 = await canvasSummary(640, 140, function(x){
-    x.fillStyle='#0466c8'; x.font='11pt Arial'; x.textBaseline='alphabetic'; x.fillText(P + E, 10, 30);
-    x.fillStyle='rgba(20,120,80,0.45)'; x.font='18pt Arial'; x.fillText(P + E, 12, 86);
   });
   out.scenes.gradientShapes = await canvasSummary(260, 90, function(x){
     const g=x.createLinearGradient(0,0,260,90); g.addColorStop(0,'#ff7b00'); g.addColorStop(0.4,'#005f73'); g.addColorStop(1,'#2a9d8f'); x.fillStyle=g; x.fillRect(4,4,120,36);
@@ -947,21 +911,6 @@ async function probeFormsAndLayout(){
     names.forEach(function(n){ const el=document.createElement('span'); el.style.color=n; host.appendChild(el); try{ o[n]=getComputedStyle(el).color; }catch(e){ o[n]='err'; } host.removeChild(el); });
     host.remove(); return {colors:o, hash:fnv(JSON.stringify(o))};
   }, null);
-  out.adBlock = S(function(){
-    const el=document.createElement('div'); el.className='adsbox ad-banner ads'; el.style.cssText='position:absolute;left:-9999px;top:0;width:12px;height:12px;'; document.body.appendChild(el);
-    const h=el.offsetHeight, w=el.offsetWidth; el.remove();
-    return {height:h,width:w,blocked:(h===0||w===0)};
-  }, null);
-  out.adBlockBaitList = S(function(){
-    const ids=['ad','ads','adsbox','adsbygoogle','ad-banner','ad-banner-1','ad-container','ad-wrapper','advert','advertisement','banner-ad','sponsored','sponsor','google-ad','adsense','carbon-ads','taboola','outbrain','pubmatic','doubleclick'];
-    const classes=['adsbox','ad-banner','ads','ad-container','ad-wrapper','advert','advertisement','sponsored','sponsor','google-ad','adsbygoogle'];
-    const host=document.createElement('div'); host.style.cssText='position:absolute;left:-9999px;top:0;width:100px;height:100px;overflow:hidden'; document.body.appendChild(host);
-    const o={ids:{},classes:{},blockedSelectors:[]};
-    ids.forEach(function(id){ const el=document.createElement('div'); el.id=id; el.style.cssText='width:12px;height:12px;display:block;visibility:visible'; host.appendChild(el); const r=el.getBoundingClientRect(); o.ids[id]=(r.width===0||r.height===0); if(r.width===0||r.height===0) o.blockedSelectors.push('#'+id); host.removeChild(el); });
-    classes.forEach(function(c){ const el=document.createElement('div'); el.className=c; el.style.cssText='width:12px;height:12px;display:block;visibility:visible'; host.appendChild(el); const r=el.getBoundingClientRect(); o.classes[c]=(r.width===0||r.height===0); if(r.width===0||r.height===0) o.blockedSelectors.push('.'+c); host.removeChild(el); });
-    host.remove(); o.hash=fnv(JSON.stringify(o.blockedSelectors)); return o;
-  }, null);
-
   out.mediaQueriesExtra = S(function(){
     const qs=['(prefers-contrast: no-preference)','(prefers-contrast: more)','(prefers-contrast: less)','(prefers-contrast: custom)','(forced-colors: none)','(forced-colors: active)','(inverted-colors: none)','(inverted-colors: inverted)','(monochrome: 0)','(monochrome)','(prefers-reduced-transparency: no-preference)','(prefers-reduced-transparency: reduce)','(prefers-reduced-data: no-preference)','(prefers-reduced-data: reduce)','(color-gamut: srgb)','(color-gamut: p3)','(color-gamut: rec2020)','(dynamic-range: standard)','(dynamic-range: high)','(video-dynamic-range: standard)','(video-dynamic-range: high)','(update: fast)','(update: slow)','(update: none)','(overflow-block: none)','(overflow-block: scroll)','(overflow-block: paged)','(overflow-inline: scroll)','(overflow-inline: none)','(scripting: enabled)','(scripting: none)','(scripting: initial-only)','(pointer: none)','(pointer: coarse)','(pointer: fine)','(any-pointer: none)','(any-pointer: coarse)','(any-pointer: fine)','(hover: hover)','(hover: none)','(any-hover: hover)','(any-hover: none)','(display-mode: browser)','(display-mode: standalone)','(display-mode: minimal-ui)','(display-mode: fullscreen)','(display-mode: picture-in-picture)','(orientation: portrait)','(orientation: landscape)','(prefers-color-scheme: light)','(prefers-color-scheme: dark)','(prefers-color-scheme: no-preference)','(prefers-reduced-motion: no-preference)','(prefers-reduced-motion: reduce)','(-webkit-video-playable-inline)','(video-color-gamut: p3)','(video-color-gamut: rec2020)','(color-index: 0)','(min-color: 2)','(min-color: 8)','(min-aspect-ratio: 1/1)','(max-aspect-ratio: 9/16)','(device-width: 390px)','(device-width: 402px)','(device-width: 430px)','(device-width: 440px)'];
     const o={}; qs.forEach(function(q){ try{ o[q]=matchMedia(q).matches; }catch(e){ o[q]='err'; } }); return o;
@@ -1212,20 +1161,6 @@ async function probeAudioMedia(){
     return {available:true, sampleRate:r.sampleRate, length:ch.length, sum:+sum.toFixed(6), sumFrom1000:+sumLate.toFixed(6), sumMid:+sumMiddle.toFixed(6), samples:samples, bytesHash:fnvBytes(new Uint8Array(buf.getChannelData(0).buffer)), state:r.state};
   }, 9000);
 
-  out.offlineAudio10k = await A(async function(){
-    const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-    if(!OAC) return {available:false};
-    const t0=performance.now();
-    const r=new OAC(1,5000,44100);
-    const osc=r.createOscillator(); osc.type='triangle'; osc.frequency.value=10000;
-    const comp=r.createDynamicsCompressor(); comp.threshold.value=-50; comp.knee.value=40; comp.ratio.value=12; comp.attack.value=0; comp.release.value=0.25;
-    osc.connect(comp); comp.connect(r.destination); osc.start(0);
-    const buf=await Promise.race([r.startRendering(), sleep(8000).then(function(){throw new Error('render timeout');})]);
-    const ch=buf.getChannelData(0); let sum=0; for(let i=4500;i<ch.length;i++) sum+=Math.abs(ch[i]);
-    const sub=ch.slice(4500); const ab=sub.buffer.slice(0); let hsh=2166136261>>>0; const bytes=new Uint8Array(ab); for(let i=0;i<bytes.length;i++){ hsh^=bytes[i]; hsh=Math.imul(hsh,16777619)>>>0; }
-    return {available:true, sampleRate:r.sampleRate, length:ch.length, sum:+sum.toFixed(14), sumAll:+(function(){let s=0;for(let i=0;i<ch.length;i++)s+=Math.abs(ch[i]);return s;})().toFixed(14), tailHash:('00000000'+hsh.toString(16)).slice(-8), sampleFirst:ch.slice(0,4).map(function(x){return +x.toFixed(10);}), sampleLast:ch.slice(-4).map(function(x){return +x.toFixed(10);}), renderMs:r2(performance.now()-t0)};
-  }, 9000);
-
   out.offlineAudio48 = await A(async function(){
     const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
     if(!OAC) return {available:false};
@@ -1424,19 +1359,13 @@ async function probeWebRTC(){
 
   out.ice = await A(async function(){
     if(!window.RTCPeerConnection) return {available:false};
-    let iceUrls=[];
-    try {
-      const q=new URLSearchParams(location.search).get('ice');
-      if(q) iceUrls=q.split(',').map(function(s){return s.trim();}).filter(Boolean);
-      else if(window.DS_ICE_SERVERS && Array.isArray(window.DS_ICE_SERVERS)) iceUrls=window.DS_ICE_SERVERS.slice();
-    } catch(e){}
-    const cfg = iceUrls.length ? {iceServers:[{urls:iceUrls}]} : {};
+    const cfg = {};
     const pc=new RTCPeerConnection(cfg);
     const cands=[]; const times=[];
     const t0=performance.now();
     pc.onicecandidate=function(ev){ if(ev.candidate){ times.push(r2(performance.now()-t0)); cands.push(ev.candidate.candidate); } };
     const dc=pc.createDataChannel('d');
-    try { const o=await pc.createOffer(); await pc.setLocalDescription(o); } catch(e){ pc.close(); return {error:errStr(e), configured:iceUrls}; }
+    try { const o=await pc.createOffer(); await pc.setLocalDescription(o); } catch(e){ pc.close(); return {error:errStr(e)}; }
     await new Promise(function(resolve){ let done=false; const fin=function(){ if(done)return; done=true; pc.onicegatheringstatechange=null; resolve(); }; pc.onicegatheringstatechange=function(){ if(pc.iceGatheringState==='complete') fin(); }; setTimeout(fin, 1800); });
     const parsed=cands.map(function(line){
       const p=line.split(/\s+/); // candidate:found comp proto prio addr port typ type ...
@@ -1446,7 +1375,7 @@ async function probeWebRTC(){
     });
     const state=pc.iceGatheringState;
     try{pc.close();}catch(e){}
-    return {available:true, configured:iceUrls, count:cands.length, candidates:parsed, timesMs:times, gatheringStateAtEnd:state, structHash:fnv(JSON.stringify(parsed))};
+    return {available:true, count:cands.length, candidates:parsed, timesMs:times, gatheringStateAtEnd:state, structHash:fnv(JSON.stringify(parsed))};
   }, 4000);
 
   out.rtpCapabilities = S(function(){
@@ -1505,8 +1434,6 @@ async function probeTiming(){
     try{ await runK(1,ITERS); }catch(e){ o.warmErr=errStr(e); }
     const Ks=[1,2,3,4,6,8,12,16]; const t0=Date.now();
     for(const k of Ks){ try{ const a=await runK(k,ITERS), b=await runK(k,ITERS); o.series.push({k:k, ms:Math.min(a,b), both:[a,b]}); }catch(e){ o.series.push({k:k,err:errStr(e)}); } }
-    const base=o.series.length && o.series[0].ms ? o.series[0].ms : null;
-    if(base){ let est=1; for(const s of o.series){ if(s.ms && s.ms < base*1.6) est=s.k; } o.estimated_parallelism=est; o.split_suspected=est>advertised; }
     o.elapsedMs=Date.now()-t0; try{URL.revokeObjectURL(blobURL);}catch(e){}
     return o;
   }, 15000);
@@ -1689,8 +1616,7 @@ async function probeStorage(){
       requestStorageAccess: (typeof document.requestStorageAccess),
       indexedDB: (typeof window.indexedDB),
       localStorageType: (typeof window.localStorage),
-      sessionStorageType: (typeof window.sessionStorage),
-      isPrivateHeuristic: {}
+      sessionStorageType: (typeof window.sessionStorage)
     };
     try{ o.storageAccess2019 = document.hasStorageAccess ? typeof document.hasStorageAccess() : null; }catch(e){}
     return o;
@@ -1780,15 +1706,6 @@ async function probeStorage(){
     return o;
   }, null);
 
-  out.privateModeHints = S(function(){
-    const o={};
-    try{ o.localStorageWriteRead=(function(){ try{ const k='ds_pm'; localStorage.setItem(k,'1'); const v=localStorage.getItem(k)==='1'; localStorage.removeItem(k); return v; }catch(e){ return false; } })(); }catch(e){}
-    try{ o.indexedDBPresent=!!window.indexedDB; }catch(e){}
-    try{ o.quotaHeuristic=null; }catch(e){}
-    try{ o.notificationPermission=(('Notification' in window)?Notification.permission:'absent'); }catch(e){}
-    return o;
-  }, null);
-
   return out;
 }
 
@@ -1834,15 +1751,6 @@ async function probeNetworkMisc(){
       const ms=r2(performance.now()-t0); ifr.remove(); return {reply:reply, ms:ms, ok:!!(reply&&reply.sourceOk)};
     }catch(e){ try{ifr.remove();}catch(_){} return {error:errStr(e)}; }
   }, 2500);
-
-  out.legacyPlugins = S(function(){
-    const n=navigator; const names=[]; try{ for(let i=0;i<n.plugins.length;i++) names.push(n.plugins[i].name); }catch(e){}
-    const mimes=[]; try{ for(let i=0;i<n.mimeTypes.length;i++) mimes.push(n.mimeTypes[i].type); }catch(e){}
-    const joined=(names.join(' ')+' '+mimes.join(' ')).toLowerCase();
-    const probes={java:/java/.test(joined), quickTime:/quicktime/.test(joined), flash:/shockwave|flash/.test(joined), silverlight:/silverlight/.test(joined), adobePDF:/adobe|pdf/.test(joined), realPlayer:/realplayer/.test(joined), vlC:/vlc/.test(joined), windowsMedia:/windows media/.test(joined), devalVR:/devalvr/.test(joined), shockwave:/shockwave/.test(joined)};
-    try{ probes.javaEnabled=(n.javaEnabled?n.javaEnabled():null); }catch(e){}
-    return {pluginNames:names, mimeTypes:mimes, probes:probes, hash:fnv(JSON.stringify(probes))};
-  }, null);
 
   out.networkExtras = S(function(){
     const o={};
