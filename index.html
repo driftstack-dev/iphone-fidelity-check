@@ -746,52 +746,6 @@ async function probeFontsAndText(){
     return out2;
   }, null);
 
-  out.fontPreferencesExact = await A(async function(){
-    const t0=performance.now();
-    const ifr=document.createElement('iframe');
-    ifr.style.cssText='position:absolute;left:-9999px;top:0;width:4000px;height:600px;border:0;visibility:hidden';
-    ifr.srcdoc='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>';
-    document.body.appendChild(ifr);
-    await new Promise(function(res){ ifr.onload=res; setTimeout(res,900); });
-    try {
-      const d=ifr.contentDocument, w=ifr.contentWindow;
-      const body=d.body; body.style.width='4000px'; body.style.textSizeAdjust='none'; body.style.webkitTextSizeAdjust='none';
-      try{ body.style.zoom='reset'; }catch(e){}
-      const lines=d.createElement('div'); lines.textContent=Array(Math.floor(4000/20)).fill('word').join(' '); body.appendChild(lines);
-      const text='mmMwWLliI0fiflO&1';
-      const presets={default:{}, apple:{font:'-apple-system-body'}, serif:{fontFamily:'serif'}, sans:{fontFamily:'sans-serif'}, mono:{fontFamily:'monospace'}, min:{fontSize:'1px'}, system:{fontFamily:'system-ui'}};
-      const els={};
-      Object.keys(presets).forEach(function(k){ const el=d.createElement('span'); el.textContent=text; el.style.whiteSpace='nowrap'; const st=presets[k]; Object.keys(st).forEach(function(p){ el.style[p]=st[p]; }); body.appendChild(el); els[k]=el; });
-      const widths={}; Object.keys(els).forEach(function(k){ widths[k]=r4(els[k].getBoundingClientRect().width); });
-      ifr.remove();
-      return {widths:widths, hash:fnv(JSON.stringify(widths)), ms:r2(performance.now()-t0)};
-    } catch(e){ try{ifr.remove();}catch(_){} return {error:errStr(e)}; }
-  }, 5000);
-
-  out.fontDetectClassic = await A(async function(){
-    const t0=performance.now();
-    const list=['sans-serif-thin','ARNO PRO','Agency FB','Arabic Typesetting','Arial Unicode MS','AvantGarde Bk BT','BankGothic Md BT','Batang','Bitstream Vera Sans Mono','Calibri','Century','Century Gothic','Clarendon','EUROSTILE','Franklin Gothic','Futura Bk BT','Futura Md BT','GOTHAM','Gill Sans','HELV','Haettenschweiler','Helvetica Neue','Humanst521 BT','Leelawadee','Letter Gothic','Levenim MT','Lucida Bright','Lucida Sans','Menlo','MS Mincho','MS Outlook','MS Reference Specialty','MS UI Gothic','MT Extra','MYRIAD PRO','Marlett','Meiryo UI','Microsoft Uighur','Minion Pro','Monotype Corsiva','PMingLiU','Pristina','SCRIPTINA','Segoe UI Light','Serifa','SimHei','Small Fonts','Staccato222 BT','TRAJAN PRO','Univers CE 55 Medium','Vrinda','ZWAdobeF'];
-    const ifr=document.createElement('iframe'); ifr.style.cssText='position:absolute;left:-9999px;top:0;width:800px;height:600px;border:0;visibility:hidden';
-    ifr.srcdoc='<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>';
-    document.body.appendChild(ifr);
-    await new Promise(function(res){ ifr.onload=res; setTimeout(res,900); });
-    try {
-      const d=ifr.contentDocument, w=ifr.contentWindow; const holder=d.body; holder.style.fontSize='48px';
-      const container=d.createElement('div'); container.style.visibility='hidden'; const test='mmMwWLliI0O&1';
-      const base=['monospace','sans-serif','serif']; const baseSpans=base.map(function(b){ const s=d.createElement('span'); s.style.position='absolute'; s.style.fontFamily=b; s.textContent=test; container.appendChild(s); return s; });
-      holder.appendChild(container); const bw={}, bh={}; base.forEach(function(b,i){ bw[b]=baseSpans[i].offsetWidth; bh[b]=baseSpans[i].offsetHeight; });
-      const detected=[];
-      list.forEach(function(font){
-        const spans=base.map(function(b){ const s=d.createElement('span'); s.style.position='absolute'; s.style.fontFamily="'"+font+"',"+b; s.textContent=test; container.appendChild(s); return s; });
-        const ok=spans.some(function(s,i){ return s.offsetWidth!==bw[base[i]] || s.offsetHeight!==bh[base[i]]; });
-        if (ok) detected.push(font);
-        spans.forEach(function(s){ s.remove(); });
-      });
-      const res={detected:detected, count:detected.length, total:list.length, hash:fnv(detected.join('|')), ms:r2(performance.now()-t0)};
-      ifr.remove(); return res;
-    } catch(e){ try{ifr.remove();}catch(_){} return {error:errStr(e)}; }
-  }, 5000);
-
   out.emojiMetricsFull = S(function(){
     const samples={'grin':'😃','seq':'😀🧭🌿🔭','family':'👩‍👩‍👧‍👦','thumb':'👍🏽','flag':'🇺🇸','keycap':'1️⃣','heart':'❤️'};
     const host=document.createElement('div'); host.style.cssText='position:absolute;left:-9999px;top:0;font-family:"Apple Color Emoji",system-ui;font-size:32px;line-height:1;white-space:nowrap'; document.body.appendChild(host);
@@ -981,96 +935,65 @@ async function probeCanvas(){
     return o;
   }, null);
 
-  // canonical 240x60 text scene + stability (double-read noise check)
-  out.scenes.scene240x60Text = await canvasSummary(240, 60, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#f60'; x.fillRect(100,1,62,20);
-    x.fillStyle='#069'; x.font='11pt "Times New Roman"'; x.fillText('Cwm fjordbank gly '+String.fromCharCode(55357,56835), 2, 15);
-    x.fillStyle='rgba(102, 204, 0, 0.2)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank gly '+String.fromCharCode(55357,56835), 4, 45);
+  // own seeded drawings: every text, colour, size and shape comes from the seed
+  function seededColor(alpha){ return 'hsla('+Math.floor(rnd()*360)+','+Math.floor(45+rnd()*48)+'%,'+Math.floor(24+rnd()*45)+'%,'+(alpha===undefined?1:alpha)+')'; }
+  out.scenes.sceneSeedText = await canvasSummary(220 + Math.floor(rnd()*100), 70 + Math.floor(rnd()*30), function(x){
+    const w=x.canvas.width, h=x.canvas.height;
+    x.fillStyle=seededColor(0.18); x.fillRect(0,0,w,h);
+    x.fillStyle=seededColor(0.75); x.fillRect(Math.floor(rnd()*(w-70)), Math.floor(rnd()*(h-26)), 36+Math.floor(rnd()*42), 12+Math.floor(rnd()*10));
+    x.textBaseline='alphabetic';
+    x.fillStyle=seededColor(1); x.font='11pt Arial'; x.fillText(P + ' ' + E, 2+Math.floor(rnd()*8), 15+Math.floor(rnd()*6));
+    x.fillStyle=seededColor(0.62); x.font='18pt Arial'; x.fillText(P2 + ' ' + E, 4+Math.floor(rnd()*8), h-10-Math.floor(rnd()*8));
   });
-  out.scenes.scene240x60Stability = S(function(){
-    const c=document.createElement('canvas'); c.width=240; c.height=60; const x=c.getContext('2d');
-    function draw(){ x.clearRect(0,0,240,60); x.textBaseline='alphabetic'; x.fillStyle='#f60'; x.fillRect(100,1,62,20); x.fillStyle='#069'; x.font='11pt "Times New Roman"'; x.fillText('Cwm fjordbank gly '+String.fromCharCode(55357,56835),2,15); x.fillStyle='rgba(102, 204, 0, 0.2)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank gly '+String.fromCharCode(55357,56835),4,45); return c.toDataURL('image/png'); }
+  out.scenes.sceneSeedTextStability = S(function(){
+    const w=220+Math.floor(rnd()*100), h=70+Math.floor(rnd()*25);
+    const bg=seededColor(0.2), fg1=seededColor(1), fg2=seededColor(0.6), bx=Math.floor(rnd()*(w-60)), by=Math.floor(rnd()*(h-20)), asc=15+Math.floor(rnd()*5), desc=h-10-Math.floor(rnd()*6);
+    const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+    function draw(){ x.clearRect(0,0,w,h); x.fillStyle=bg; x.fillRect(0,0,w,h); x.fillStyle=fg1; x.font='11pt Arial'; x.fillText(P + ' ' + E, 3, asc); x.fillStyle=fg2; x.font='18pt Arial'; x.fillText(P2 + ' ' + E, 5, desc); x.fillStyle=fg1; x.fillRect(bx,by,36,12); }
     draw(); const a=c.toDataURL('image/png'); const b=c.toDataURL('image/png'); draw(); const d=c.toDataURL('image/png');
     return {doubleReadEqual:a===b, redrawEqual:a===d, len:a.length, hash:fnv(a)};
   }, null);
-
-  // canonical 122x110 geometry scene (multiply arcs + evenodd rings)
-  out.scenes.scene122x110Geometry = await canvasSummary(122, 110, function(x){
+  out.scenes.sceneSeedGeometry = await canvasSummary(170 + Math.floor(rnd()*100), 90 + Math.floor(rnd()*50), function(x){
+    const w=x.canvas.width, h=x.canvas.height;
     x.globalCompositeOperation='multiply';
-    [['#f2f',40,40],['#2ff',80,40],['#ff2',60,80]].forEach(function(t){ x.fillStyle=t[0]; x.beginPath(); x.arc(t[1],t[2],40,0,Math.PI*2,true); x.closePath(); x.fill(); });
-    x.fillStyle='#f9c'; x.beginPath(); x.arc(60,60,60,0,Math.PI*2,true); x.arc(60,60,20,0,Math.PI*2,true); x.fill('evenodd');
+    for (let i=0;i<3;i++){ const cx=Math.floor(rnd()*w), cy=Math.floor(rnd()*h), rr=Math.floor(18+rnd()*Math.min(w,h)*0.3); x.fillStyle=seededColor(0.72); x.beginPath(); x.arc(cx,cy,rr,0,Math.PI*2,true); x.closePath(); x.fill(); }
+    const cx=Math.floor(w*0.5), cy=Math.floor(h*0.5), r1=Math.floor(Math.min(w,h)*0.32), r2=Math.floor(r1*0.4);
+    x.fillStyle=seededColor(0.6); x.beginPath(); x.arc(cx,cy,r1,0,Math.PI*2,true); x.arc(cx,cy,r2,0,Math.PI*2,true); x.fill('evenodd');
   });
-
-  // exact 400x60 feature-scene variants
-  out.scenes.scene400x60Full = await canvasSummary(400, 60, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#f60'; x.fillRect(125,1,62,20);
-    x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-    x.fillStyle='rgba(102, 204, 0, 0.7)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 4, 45);
+  out.scenes.sceneSeedSmallText = await canvasSummary(280 + Math.floor(rnd()*120), 58 + Math.floor(rnd()*18), function(x){
+    const w=x.canvas.width, h=x.canvas.height;
+    x.fillStyle=seededColor(0.22); x.fillRect(Math.floor(rnd()*(w-80)), 2+Math.floor(rnd()*6), 28+Math.floor(rnd()*36), 10+Math.floor(rnd()*8));
+    x.textBaseline='alphabetic'; x.fillStyle=seededColor(0.95); x.font='11pt Arial'; x.fillText(P + ' ' + E, 6, h*0.42);
   });
-  out.scenes.scene400x60Only11 = await canvasSummary(400, 60, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-  });
-  out.scenes.scene400x60Only18 = await canvasSummary(400, 60, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='rgba(102, 204, 0, 0.7)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 4, 45);
-  });
-  out.scenes.scene400x60NoRect = await canvasSummary(400, 60, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-    x.fillStyle='rgba(102, 204, 0, 0.7)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 4, 45);
-  });
-  out.scenes.scene400x60Different = await canvasSummary(400, 60, function(x){
-    x.fillStyle='#123456'; x.fillRect(10,10,50,20); x.fillStyle='#abcdef'; x.fillRect(80,30,15,15);
-  });
-  out.scenes.scene300x60Canonical = await canvasSummary(300, 60, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-  });
-  out.scenes.scene400x61Canonical = await canvasSummary(400, 61, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-  });
-  out.scenes.scene2000x200CanonicalText = await canvasSummary(2000, 200, function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-    x.fillStyle='rgba(102, 204, 0, 0.2)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 4, 45);
-  }, {skipBlob:true, skipSha:true});
-  out.scenes.scene2000x200Full = await canvasSummary(2000, 200, function(x){
-    x.rect(0,0,10,10); x.rect(2,2,6,6);
-    x.textBaseline='alphabetic'; x.fillStyle='#f60'; x.fillRect(125,1,62,20);
-    x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-    x.fillStyle='rgba(102, 204, 0, 0.2)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 4, 45);
+  out.scenes.sceneSeedLarge = await canvasSummary(1500 + Math.floor(rnd()*450), 170 + Math.floor(rnd()*70), function(x){
+    const w=x.canvas.width, h=x.canvas.height;
+    const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,seededColor(0.9)); g.addColorStop(0.55,seededColor(0.75)); g.addColorStop(1,seededColor(0.9)); x.fillStyle=g; x.fillRect(0,0,w,h);
+    x.fillStyle=seededColor(0.78); x.fillRect(Math.floor(w*0.08), Math.floor(h*0.12), Math.floor(w*0.22), Math.floor(h*0.24));
+    x.fillStyle=seededColor(0.95); x.font='13pt Arial'; x.fillText(P + ' ' + UNICODE_MIX, 14, 28);
+    x.fillStyle=seededColor(0.62); x.font='19pt Georgia'; x.fillText(P2 + ' ' + E, 18, h-20);
     x.globalCompositeOperation='multiply';
-    x.fillStyle='rgb(255,0,255)'; x.beginPath(); x.arc(50,50,50,0,2*Math.PI,true); x.closePath(); x.fill();
-    x.fillStyle='rgb(0,255,255)'; x.beginPath(); x.arc(100,50,50,0,2*Math.PI,true); x.closePath(); x.fill();
-    x.fillStyle='rgb(255,255,0)'; x.beginPath(); x.arc(75,100,50,0,2*Math.PI,true); x.closePath(); x.fill();
-    x.fillStyle='rgb(255,0,255)'; x.beginPath(); x.arc(75,75,75,0,2*Math.PI,true); x.arc(75,75,25,0,2*Math.PI,true); x.fill('evenodd');
+    x.fillStyle=seededColor(0.7); x.beginPath(); x.arc(Math.floor(w*0.68),Math.floor(h*0.42),Math.floor(h*0.28),0,Math.PI*2,true); x.fill();
+    x.fillStyle=seededColor(0.7); x.beginPath(); x.arc(Math.floor(w*0.76),Math.floor(h*0.56),Math.floor(h*0.22),0,Math.PI*2,true); x.fill();
   }, {skipBlob:true, skipSha:true});
-  out.scenes.scene2000x200AltFont = await canvasSummary(2000, 200, function(x){
-    x.rect(0,0,10,10); x.rect(2,2,6,6);
-    x.textBaseline='alphabetic'; x.fillStyle='#f60'; x.fillRect(125,1,62,20);
-    x.fillStyle='#069'; x.font='11pt no-real-font-123'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 2, 15);
-    x.fillStyle='rgba(102, 204, 0, 0.2)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃', 4, 45);
-    x.globalCompositeOperation='multiply';
-    x.fillStyle='rgb(255,0,255)'; x.beginPath(); x.arc(50,50,50,0,2*Math.PI,true); x.closePath(); x.fill();
-    x.fillStyle='rgb(0,255,255)'; x.beginPath(); x.arc(100,50,50,0,2*Math.PI,true); x.closePath(); x.fill();
-    x.fillStyle='rgb(255,255,0)'; x.beginPath(); x.arc(75,100,50,0,2*Math.PI,true); x.closePath(); x.fill();
-    x.fillStyle='rgb(255,0,255)'; x.beginPath(); x.arc(75,75,75,0,2*Math.PI,true); x.arc(75,75,25,0,2*Math.PI,true); x.fill('evenodd');
-  }, {skipBlob:true, skipSha:true});
-
-  out.scenes.scene280x80Combined = await canvasSummary(280, 80, function(x){
-    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
-    x.save(); x.shadowColor='rgba(0,0,0,0.5)'; x.shadowBlur=6; x.fillStyle='#fff'; x.font='22px -apple-system,system-ui'; x.fillText('Mac 🍎 Ωж漢 0.123', 12, 30); x.restore();
-    x.save(); x.shadowColor='rgba(0,0,0,0.5)'; x.shadowBlur=6; x.fillStyle='#f7e7a1'; x.font='italic 17px Georgia'; x.fillText('Hamburgefonstiv ffi', 12, 56); x.restore();
-    x.strokeStyle='rgba(255,255,255,0.75)'; x.lineWidth=1.5; x.beginPath(); x.arc(230,24,17,0.2,Math.PI*1.7); x.stroke();
-    x.beginPath(); x.moveTo(190,62); x.bezierCurveTo(205,48,230,74,250,58); x.stroke();
+  out.scenes.sceneSeedCombined = await canvasSummary(260 + Math.floor(rnd()*60), 80 + Math.floor(rnd()*30), function(x){
+    const w=x.canvas.width, h=x.canvas.height;
+    const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,seededColor(0.85)); g.addColorStop(1,seededColor(0.65)); x.fillStyle=g; x.fillRect(0,0,w,h);
+    x.save(); x.shadowColor='rgba(0,0,0,0.5)'; x.shadowBlur=5+Math.floor(rnd()*8); x.fillStyle=seededColor(1); x.font=(20+Math.floor(rnd()*5))+'px -apple-system,system-ui'; x.fillText(SHORT1 + ' ' + UNICODE_MIX.slice(0,12), 10, 28); x.restore();
+    x.save(); x.shadowColor='rgba(0,0,0,0.45)'; x.shadowBlur=4+Math.floor(rnd()*7); x.fillStyle=seededColor(1); x.font='italic '+(15+Math.floor(rnd()*4))+'px Georgia'; x.fillText(PHRASE2, 10, h-24); x.restore();
+    x.strokeStyle=seededColor(0.85); x.lineWidth=1.5; x.beginPath(); x.arc(w-46, 24, 14+Math.floor(rnd()*6), 0.2, Math.PI*1.7); x.stroke();
+    x.beginPath(); x.moveTo(w-96,h-22); x.bezierCurveTo(w-78,h-36,w-52,h-8,w-28,h-26); x.stroke();
   });
-  out.scenes.sceneItalicGeorgia = await canvasSummary(280, 80, function(x){
-    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
-    x.fillStyle='#f7e7a1'; x.font='italic 17px Georgia'; x.fillText('Hamburgefonstiv ffi', 12, 48);
+  out.scenes.sceneSeedItalicText = await canvasSummary(240 + Math.floor(rnd()*60), 70 + Math.floor(rnd()*20), function(x){
+    const w=x.canvas.width, h=x.canvas.height; const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,seededColor(0.85)); g.addColorStop(1,seededColor(0.65)); x.fillStyle=g; x.fillRect(0,0,w,h);
+    x.fillStyle=seededColor(1); x.font='italic '+(16+Math.floor(rnd()*4))+'px Georgia'; x.fillText(PHRASE2, 12, h-28);
   });
-  out.scenes.scene22pxAppleText = await canvasSummary(280, 80, function(x){
-    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
-    x.fillStyle='#fff'; x.font='22px -apple-system,system-ui'; x.fillText('Mac  Ωж漢 0.123', 12, 42);
+  out.scenes.sceneSeedAppleText = await canvasSummary(240 + Math.floor(rnd()*60), 70 + Math.floor(rnd()*20), function(x){
+    const w=x.canvas.width, h=x.canvas.height; const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,seededColor(0.85)); g.addColorStop(1,seededColor(0.65)); x.fillStyle=g; x.fillRect(0,0,w,h);
+    x.fillStyle=seededColor(1); x.font=(21+Math.floor(rnd()*4))+'px -apple-system,system-ui'; x.fillText(PHRASE1 + ' ' + UNICODE_MIX.slice(0,18), 12, h*0.55);
   });
-  out.scenes.scene22pxAppleEmoji = await canvasSummary(280, 80, function(x){
-    const g=x.createLinearGradient(0,0,280,80); g.addColorStop(0,'#2b5876'); g.addColorStop(1,'#4e4376'); x.fillStyle=g; x.fillRect(0,0,280,80);
-    x.fillStyle='#fff'; x.font='22px -apple-system,system-ui'; x.fillText('Mac 🍎 Ωж漢 0.123', 12, 42);
+  out.scenes.sceneSeedAppleEmoji = await canvasSummary(240 + Math.floor(rnd()*60), 70 + Math.floor(rnd()*20), function(x){
+    const w=x.canvas.width, h=x.canvas.height; const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,seededColor(0.85)); g.addColorStop(1,seededColor(0.65)); x.fillStyle=g; x.fillRect(0,0,w,h);
+    x.fillStyle=seededColor(1); x.font=(21+Math.floor(rnd()*4))+'px -apple-system,system-ui'; x.fillText(SHORT1 + ' ' + EMOJI_SEQ, 12, h*0.55);
   });
 
   out.jpegEncode = await A(async function(){
@@ -1086,9 +1009,9 @@ async function probeCanvas(){
   out.timings = await A(async function(){
     const o={};
     async function t(name, w, h, fn, skip){ const t0=performance.now(); const s=await canvasSummary(w,h,fn,skip); o[name]={ms:r2(performance.now()-t0), px:s.pxHash, len:s.urlLen}; return s; }
-    await t('text240x60',240,60,function(x){ x.fillStyle='#069'; x.font='11pt "Times New Roman"'; x.fillText(P,2,15); },{skipBlob:true,skipSha:true});
-    await t('geometry122x110',122,110,function(x){ x.globalCompositeOperation='multiply'; x.fillStyle='#f2f'; x.beginPath(); x.arc(40,40,40,0,Math.PI*2,true); x.fill(); },{skipBlob:true,skipSha:true});
-    await t('scene400x60',400,60,function(x){ x.fillStyle='#069'; x.font='11pt Arial'; x.fillText(P,2,15); },{skipBlob:true,skipSha:true});
+    await t('seedText',240,60,function(x){ x.fillStyle=seededColor(0.2); x.fillRect(0,0,240,60); x.fillStyle=seededColor(1); x.font='11pt system-ui'; x.fillText(P,2,15); },{skipBlob:true,skipSha:true});
+    await t('seedGeometry',190,110,function(x){ x.globalCompositeOperation='multiply'; x.fillStyle=seededColor(0.7); x.beginPath(); x.arc(45,40,32,0,Math.PI*2,true); x.fill(); },{skipBlob:true,skipSha:true});
+    await t('seedSmallText',320,60,function(x){ x.fillStyle=seededColor(1); x.font='11pt Arial'; x.fillText(P + ' ' + E,2,15); },{skipBlob:true,skipSha:true});
     return o;
   }, 4000);
 
@@ -1848,9 +1771,9 @@ async function probeTiming(){
 
   out.surfaceTimings = S(function(){
     const o={};
-    try{ const c=document.createElement('canvas'); c.width=240; c.height=60; const x=c.getContext('2d'); let t=performance.now(); x.font='11pt Times New Roman'; x.fillStyle='#069'; x.fillText('Cwm fjordbank gly '+String.fromCharCode(55357,56835),2,15); const u=c.toDataURL('image/png'); o.canvasText240Ms=r2(performance.now()-t); o.canvasTextLen=u.length; t=performance.now(); x.getImageData(0,0,240,60); o.getImageDataMs=r2(performance.now()-t); }catch(e){ o.canvasTextErr=errStr(e); }
+    try{ const c=document.createElement('canvas'); c.width=260; c.height=70; const x=c.getContext('2d'); let t=performance.now(); x.font='11pt system-ui'; x.fillStyle='#254a63'; x.fillText(P,4,18); const u=c.toDataURL('image/png'); o.seedTextMs=r2(performance.now()-t); o.seedTextLen=u.length; t=performance.now(); x.getImageData(0,0,260,70); o.getImageDataMs=r2(performance.now()-t); }catch(e){ o.seedTextErr=errStr(e); }
     try{ const t=performance.now(); const c=document.createElement('canvas'); const gl=c.getContext('webgl2')||c.getContext('webgl'); if(gl){ const ex=gl.getSupportedExtensions().slice().sort(); o.webglExtCount=ex.length; } o.webglCtxMs=r2(performance.now()-t); }catch(e){ o.webglCtxErr=errStr(e); }
-    try{ const t=performance.now(); const c=document.createElement('canvas'); c.width=122; c.height=110; const x=c.getContext('2d'); x.globalCompositeOperation='multiply'; x.fillStyle='#f2f'; x.beginPath(); x.arc(40,40,40,0,Math.PI*2,true); x.fill(); const d=x.getImageData(0,0,122,110).data; o.geometry122Ms=r2(performance.now()-t); o.geometryBytes=d.length; }catch(e){ o.geometryErr=errStr(e); }
+    try{ const t=performance.now(); const c=document.createElement('canvas'); c.width=190; c.height=110; const x=c.getContext('2d'); x.globalCompositeOperation='multiply'; x.fillStyle='#8b4a63'; x.beginPath(); x.arc(52,48,34,0,Math.PI*2,true); x.fill(); const d=x.getImageData(0,0,190,110).data; o.seedGeometryMs=r2(performance.now()-t); o.geometryBytes=d.length; }catch(e){ o.seedGeometryErr=errStr(e); }
     return o;
   }, null);
 
@@ -2112,134 +2035,6 @@ async function probeNetworkMisc(){
 }
 
 /* ============================================================
-   L. FEATURE-STACK SUMMARY (15 feature values + extractor timings + browser features)
-   ============================================================ */
-async function probeFeatureStack(){
-  const out = {};
-  const stackStart = performance.now();
-  const FONT_LIST = ['Arial','Arial Black','Arial Hebrew','Arial Narrow','Arial Rounded MT Bold','Arial Unicode MS','American Typewriter','Andale Mono','Apple Chancery','Apple Color Emoji','Apple SD Gothic Neo','Apple Symbols','Avenir','Avenir Next','Avenir Next Condensed','Bangla Sangam MN','Baskerville','Bodoni 72','Bookman Old Style','Bradley Hand','Brush Script MT','Calibri','Cambria','Candara','Chalkboard','Chalkboard SE','Chalkduster','Charter','Cochin','Comic Sans MS','Consolas','Constantia','Cooper Black','Copperplate','Corbel','Courier','Courier New','Didot','DIN Alternate','DIN Condensed','Devanagari Sangam MN','Futura','Galvji','Geneva','Georgia','Gill Sans','Helvetica','Helvetica Neue','Herculanum','Hiragino Mincho ProN','Hiragino Sans','Hoefler Text','Iowan Old Style','Kaiti SC','Kefa','Khmer Sangam MN','Lao Sangam MN','Lucida Grande','Lucida Sans','Marion','Marker Felt','Menlo','Microsoft Sans Serif','Monaco','Noteworthy','Noto Sans','Optima','Palatino','Papyrus','Party LET','Phosphate','PingFang SC','PingFang TC','Rockwell','SF Compact','SF Mono','SF Pro Display','SF Pro Text','Savoye LET','SignPainter','Skia','Snell Roundhand','Songti SC','STIX Two Math','Superclarendon','Tahoma','Tamil Sangam MN','Telugu Sangam MN','Thonburi','Times','Times New Roman','Trebuchet MS','Trattatello','Verdana','Zapfino'];
-  const timingsMs = {};
-  function msSince(t){ return r2(performance.now()-t); }
-  // 1 cookie support
-  let t=performance.now();
-  const cookiesSupported = (function(){ try{ const k='ds_feat_cookie'; document.cookie=k+'=1; Max-Age=60; Path=/'; const ok=document.cookie.indexOf(k+'=')>=0; document.cookie=k+'=; Max-Age=0; Path=/'; return ok; }catch(e){ return false; } })();
-  timingsMs.cookies=msSince(t);
-  // 2 DNT
-  t=performance.now(); const doNotTrack = navigator.doNotTrack; timingsMs.dnt=msSince(t);
-  // 3 language
-  t=performance.now(); const language = navigator.language; timingsMs.language=msSince(t);
-  // 4 platform
-  t=performance.now(); const platform = navigator.platform; timingsMs.platform=msSince(t);
-  // 5 plugins
-  t=performance.now();
-  const pluginStr = (function(){ const a=[]; try{ for(let i=0;i<navigator.plugins.length;i++){ const p=navigator.plugins[i]; const ms=[]; for(let j=0;j<p.length;j++) ms.push(p[j].type); a.push([p.name,p.description,p.filename,p.length,ms.join(',')].join('|')); } }catch(e){} return a.join('~'); })();
-  const plugins = {count:navigator.plugins?navigator.plugins.length:0, hash:fnv(pluginStr)};
-  timingsMs.plugins=msSince(t);
-  // 6 screen size
-  t=performance.now(); const screenSize = screen.width+'w_'+screen.height+'h_'+screen.colorDepth+'d_'+devicePixelRatio+'r'; timingsMs.screen=msSince(t);
-  // 7 timezone offset
-  t=performance.now(); const tzOffset = new Date().getTimezoneOffset(); const timeZoneOffset = {minutes:tzOffset, hours:(-tzOffset/60)}; timingsMs.timezone=msSince(t);
-  // 8 touch support
-  t=performance.now(); const touchSupport = ('ontouchstart' in window) || navigator.maxTouchPoints>0; timingsMs.touch=msSince(t);
-  // 9 available storage
-  t=performance.now(); const availableStorage = {sessionStorage:(function(){ try{ sessionStorage.setItem('ds_feat_ss','1'); const ok=sessionStorage.getItem('ds_feat_ss')==='1'; sessionStorage.removeItem('ds_feat_ss'); return ok; }catch(e){ return false; } })(), localStorage:(function(){ try{ localStorage.setItem('ds_feat_ls','1'); const ok=localStorage.getItem('ds_feat_ls')==='1'; localStorage.removeItem('ds_feat_ls'); return ok; }catch(e){ return false; } })()};
-  timingsMs.storage=msSince(t);
-  // 10 fonts: 72px measureText probe
-  t=performance.now();
-  const c=document.createElement('canvas'); c.width=8; c.height=8; const x=c.getContext('2d'); const fw={};
-  FONT_LIST.forEach(function(f){ try{ x.font='72px "'+f+'", monospace'; fw[f]=r2(x.measureText('mmmmmmmmmmlli').width); }catch(e){ fw[f]=null; } });
-  const fkeys=Object.keys(fw).sort(); const fvals=fkeys.map(function(k){ return fw[k]; });
-  const fonts = {tested:FONT_LIST.length, mask:fvals.map(function(v,i){ return (v!==null && v!==49.984375 && v!==fw['monospace']) ? '1' : '0'; }).join(''), widthHash:fnv(fvals.join(',')), widths:fw, baseMono:fw['Monaco']||null};
-  timingsMs.fonts=msSince(t);
-  // 10b local storage cache test for fonts
-  try{ localStorage.setItem('ds_feat_fonts', fonts.widthHash); fonts.cacheWriteRead = localStorage.getItem('ds_feat_fonts')===fonts.widthHash; localStorage.removeItem('ds_feat_fonts'); }catch(e){ fonts.cacheWriteRead=false; }
-  // 11 flash version
-  t=performance.now(); const flashVersion = (function(){ try{ if(navigator.mimeTypes && navigator.mimeTypes['application/x-shockwave-flash']) return 'present'; if(navigator.plugins && navigator.plugins['Shockwave Flash']) return 'present'; }catch(e){} return ''; })(); timingsMs.flash=msSince(t);
-  // 12 user agent
-  t=performance.now(); const userAgent = navigator.userAgent; timingsMs.userAgent=msSince(t);
-  // 13 adblock
-  t=performance.now(); const hasAdBlocker = (function(){ const el=document.createElement('div'); el.className='adsbox ad-banner ads'; el.style.cssText='position:absolute;left:-9999px;top:0;width:12px;height:12px;'; document.body.appendChild(el); const h=el.offsetHeight,w=el.offsetWidth; el.remove(); return h===0||w===0; })(); timingsMs.adblock=msSince(t);
-  // 14 graphics config
-  t=performance.now(); const graphicsConfiguration = (function(){ try{ const cc=document.createElement('canvas'); const gl=cc.getContext('webgl2')||cc.getContext('webgl'); if(!gl) return null; const dbg=gl.getExtension('WEBGL_debug_renderer_info'); return {vendor:dbg?gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR), renderer:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER), version:gl.getParameter(gl.VERSION), sl:gl.getParameter(gl.SHADING_LANGUAGE_VERSION)}; }catch(e){ return null; } })(); timingsMs.graphics=msSince(t);
-  // 15 canvas id (exact canonical 400x60 scene)
-  t=performance.now(); const canvasId = await canvasSummary(400,60,function(x){
-    x.textBaseline='alphabetic'; x.fillStyle='#f60'; x.fillRect(125,1,62,20);
-    x.fillStyle='#069'; x.font='11pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃',2,15);
-    x.fillStyle='rgba(102, 204, 0, 0.7)'; x.font='18pt Arial'; x.fillText('Cwm fjordbank glyphs vext quiz, 😃',4,45);
-  },{skipBlob:true}); timingsMs.canvas=msSince(t); timingsMs.total=r2(performance.now()-stackStart);
-  const features = {
-    cookieSupport:cookiesSupported, doNotTrack:doNotTrack, language:language, platform:platform,
-    plugins:plugins.hash+':'+plugins.count, screenSize:screenSize, timeZoneOffset:timeZoneOffset.minutes,
-    touchSupport:touchSupport, availableStorage:[availableStorage.sessionStorage,availableStorage.localStorage].join(','),
-    fonts:fonts.widthHash, flashVersion:flashVersion, userAgent:userAgent, hasAdBlocker:hasAdBlocker,
-    graphicsConfiguration:graphicsConfiguration?[graphicsConfiguration.vendor,graphicsConfiguration.renderer,graphicsConfiguration.version,graphicsConfiguration.sl].join('|'):'',
-    canvasId:canvasId.urlFnv||canvasId.error||null
-  };
-  const ordered = ['cookieSupport','doNotTrack','language','platform','plugins','screenSize','timeZoneOffset','touchSupport','availableStorage','fonts','flashVersion','userAgent','hasAdBlocker','graphicsConfiguration','canvasId'];
-  const values = ordered.map(function(k){ return String(features[k]); });
-  out.features = features;
-  out.featureId = fnv(values.join(' '));
-  out.valuesHash = fnv(values.join('~'));
-  out.featureOrder = ordered;
-  out.fonts = fonts;
-  out.canvasId = canvasId;
-  out.timingsMs = timingsMs;
-  out.browserFeatures = S(function(){
-    const nk=Object.keys(navigator).sort(), dk=Object.keys(document).sort();
-    return {navigatorKeys:{n:nk.length, hash:fnv(nk.join(','))}, documentKeys:{n:dk.length, hash:fnv(dk.join(','))}, domain:location.hostname, referrer:document.referrer||'', hashTimestamp:r4(performance.now()), dateNow:Date.now(), loadedTime:r4(performance.now()), timeOrigin:performance.timeOrigin, protocol:location.protocol};
-  }, null);
-  out.idbAndStorageChecks = S(function(){ return {localStorage:availableStorage.localStorage, sessionStorage:availableStorage.sessionStorage, indexedDB:typeof window.indexedDB, openDatabase:typeof window.openDatabase, cookieEnabled:navigator.cookieEnabled}; }, null);
-  out.rawAttributeMap = S(function(){
-    const E=R.environment||{}, FT=R.fontsText||{}, C=R.canvas||{}, G=R.graphics||{}, A=R.audioMedia||{}, S2=R.storagePrivacy||{}, EV=R.events||{}, B=R.behavior||{};
-    const w2=G.webglDetails||{};
-    return {
-      font_preferences: FT.fontPreferencesExact ? FT.fontPreferencesExact.widths : null,
-      emoji: FT.emojiMetricsFull ? FT.emojiMetricsFull.samples : null,
-      fonts: FT.fontDetectClassic ? FT.fontDetectClassic.detected : null,
-      font_hash: FT.localFonts ? FT.localFonts.hash : null,
-      timezone: E.timezone ? E.timezone.resolved : null,
-      timezone_offset: E.timezone ? {now:E.timezone.offsetNow,jan:E.timezone.offsetJan,jul:E.timezone.offsetJul,dst:E.timezone.dstObserved} : null,
-      languages: E.navigator ? E.navigator.languages : null,
-      canvas: {winding:C.windingTest?{evenodd:C.windingTest.evenodd,nonzero:C.windingTest.nonzero}:null, geometry:C.scenes?C.scenes.scene122x110Geometry:null, text:C.scenes?C.scenes.scene240x60Text:null},
-      webgl_basics: G.webgl2 ? {version:G.webgl2.ver,shadingLanguageVersion:G.webgl2.sl,vendor:G.webgl2.vendor,renderer:G.webgl2.renderer,vendorUnmasked:G.webgl2.vendor,rendererUnmasked:G.webgl2.renderer} : null,
-      webgl_extensions: w2.webgl2 ? {context_attributes:w2.webgl2.attrList, parameters_count:w2.webgl2.paramCount, parameters_hash:w2.webgl2.paramHash, shader_precisions:w2.webgl2.prec, extensions:w2.webgl2.extList, extension_parameters_hash:w2.webgl2.extParamHash, unsupported_extensions:w2.webgl2.unsupported} : null,
-      screen_resolution: E.screen ? [E.screen.width,E.screen.height] : null,
-      touch_support: EV.touchCapability ? {touch_event:!!EV.touchCapability.touchEventCreation, touch_start:E.navigator?('ontouchstart' in window):null, max_touch_points:E.navigator?E.navigator.maxTouchPoints:null} : null,
-      architecture: E.architecture, cookies_enabled: E.navigator ? E.navigator.cookieEnabled : null,
-      hardware_concurrency: E.navigator ? E.navigator.hardwareConcurrency : null, device_memory: E.navigator ? E.navigator.deviceMemory : null,
-      date_time_locale: E.timezone ? E.timezone.resolved : null,
-      vendor: E.navigator ? E.navigator.vendor : null, color_depth: E.screen ? E.screen.colorDepth : null, platform: E.navigator ? E.navigator.platform : null,
-      session_storage: S2.sessionStorage ? S2.sessionStorage.writeRead : null, local_storage: S2.localStorage ? S2.localStorage.writeRead : null,
-      indexed_db: S2.indexedDB ? S2.indexedDB.openOk : null, open_database: typeof window.openDatabase, pdf_viewer_enabled: E.navigator ? E.navigator.pdfViewerEnabled : null,
-      audio: A.offlineAudio10k ? {sum:A.offlineAudio10k.sum,tailHash:A.offlineAudio10k.tailHash} : null,
-      audio_base_latency: A.audioContext ? A.audioContext.baseLatency : null,
-      speech: A.speechVoices ? {count:A.speechVoices.count,hash:A.speechVoices.hash} : null,
-      math: E.mathEdge ? E.mathEdge.hash : (E.math ? E.math.hash : null),
-      plugins: E.navigator ? E.navigator.plugins : null, mime_types: E.navigator ? E.navigator.mimeTypes : null,
-      user_agent: E.navigator ? E.navigator.userAgent : null, user_agent_data: E.navigator ? E.navigator.userAgentData : null,
-      webdriver: E.navigator ? E.navigator.webdriver : null, apple_pay: S2.applePay ? S2.applePay : null,
-      private_click_measurement: E.pcm ? E.pcm : null, color_gamut: (R.formsLayout && R.formsLayout.mediaQueries) ? {p3:R.formsLayout.mediaQueries['(color-gamut: p3)'],rec2020:R.formsLayout.mediaQueries['(color-gamut: rec2020)']} : null,
-      smart_signals_hints: {behavior:B.summary?B.summary.liveness:null, automation:E.automation?{markers:E.automation.markers,nonNative:E.automation.nonNativeFunctions,tamper:E.automation.tamperChecks}:null, reducedMotion:(R.formsLayout && R.formsLayout.mediaQueries)?R.formsLayout.mediaQueries['(prefers-reduced-motion: reduce)']:null}
-    };
-  }, null);
-  out.smartSignalHints = S(function(){
-    const E=R.environment||{}, A=E.automation||{}, w=(R.graphics&&R.graphics.webgl2)||{};
-    const hasMarkers=(A.markers&&A.markers.length>0)||(A.nonNativeFunctions&&A.nonNativeFunctions.length>0);
-    const motor=!!(navigator.webdriver);
-    const privateHint=(R.storagePrivacy&&R.storagePrivacy.privateModeHints)?R.storagePrivacy.privateModeHints.localStorageWriteRead===false:false;
-    const devtools=(innerWidth>0 && outerWidth>0 && Math.abs(outerWidth-innerWidth)>120) || (innerHeight>0 && outerHeight>0 && Math.abs(outerHeight-innerHeight)>200 && devicePixelRatio===1);
-    const softwareGpu=/swiftshader|llvmpipe|software|basic render/i.test(String(w.renderer||''));
-    return {
-      botHint:motor||hasMarkers, developerToolsHint:devtools, tamperingHint:hasMarkers, incognitoHint:privateHint,
-      privacySettingsHint:{dnt:navigator.doNotTrack,gpc:('globalPrivacyControl' in navigator)?navigator.globalPrivacyControl:'absent'},
-      simulatorOrVmHint:softwareGpu, proxyOrVpnHint:{webrtcRawIpCandidate: (function(){ const i=R.webrtc&&R.webrtc.ice; if(!i||!i.candidates) return null; return i.candidates.some(function(c){ return c.addr==='ipv4'||c.addr==='ipv6'; }); })()},
-      webglRenderer:w.renderer||null, hardwareConcurrency:navigator.hardwareConcurrency||null
-    };
-  }, null);
-  return out;
-}
-
-/* ============================================================
    MAIN
    ============================================================ */
 function se(value){ return S(function(){ return value; }, null); }
@@ -2281,10 +2076,6 @@ async function main(){
     sectionMs[g[0]] = r2(performance.now() - ts);
   }
   R.behavior = { counts: BEH.counts, eventCount: BEH.events.length, events: BEH.events, summary: behaviorSummary(), error: BEH.error || null };
-  statusEl.textContent = 'Running featureStack…';
-  const tsFs = performance.now();
-  try { R.featureStack = await A(probeFeatureStack, 30000); } catch(e){ R.featureStack = {fatal: errStr(e)}; }
-  sectionMs.featureStack = r2(performance.now() - tsFs);
   statusEl.textContent = 'Finishing…';
   R.finishedAt = new Date().toISOString();
   R.sectionErrors = [];
