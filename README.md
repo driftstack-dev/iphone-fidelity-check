@@ -16,7 +16,7 @@ Every probe is deterministic for a given seed except timing/event fields, which 
 `?seed=<integer>` changes all generated phrases/strings/scenes. Use several seeds for every comparison; never close a difference from a single fixed scene.
 
 ## Sections
-- environment / navigator / screen / locale / timezone / color scheme / feature presence / automation & agent markers / native function integrity / descriptors / iframe consistency / tamper & coherence checks / math edge values / architecture / Shadow DOM / privacy capability
+- environment / navigator / screen / locale / timezone / color scheme / feature presence / basic math samples / coherence checks / Shadow DOM / privacy capability
 - fonts & text (canvas measureText, DOM, local-font probing, glyph raster matrix, SVG, Unicode segmentation, own seeded font-preference widths, emoji metrics, measure timing)
 - canvas scenes: all drawings, text, colours, sizes and shapes are generated from the seed — basic/small text variants, gradients, multiply/alpha/blend modes, transforms, winding, pattern, shadow, emoji, repeated reads, OffscreenCanvas/worker, cross-frame, plus seeded text, stability, geometry, large, combined shadow/italic/emoji and isolate scenes, PNG/JPEG/WebP encoders, 2D context defaults, scene timings
 - form controls (styled + native unstyled in a clean iframe), CSS supports, media queries, safe-area/env, viewport units, system colors, adblock bait, page geometry, scrollbar geometry, layout capability

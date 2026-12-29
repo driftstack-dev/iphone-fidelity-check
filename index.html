@@ -364,31 +364,6 @@ async function probeEnvironment(){
   const types = {};
   featureNames.concat(extraFeatureNames).forEach(function(n){ types[n] = S(function(){ return typeof W[n]; }, 'err'); });
 
-  const automation = {
-    webdriver: ('webdriver' in N) ? N.webdriver : 'absent',
-    chrome: ('chrome' in W) ? typeof W.chrome : 'absent',
-    phantom: ('callPhantom' in W) ? true : ('_phantom' in W),
-    headlessGlobals: ['_Selenium_IDE_Recorder','callSelenium','__selenium_unwrapped','_selenium','__webdriver_script_func','__webdriver_script_fn','__webdriver_evaluate','__driver_evaluate','__webdriver_unwrapped','__fxdriver_evaluate','__fxdriver_unwrapped','domAutomation','domAutomationController','_phantom','callPhantom'].filter(function(k){ return k in W; }),
-    nativeToStrings: {
-      fetch: fnv(Function.prototype.toString.call(W.fetch)),
-      getBoundingClientRect: fnv(Function.prototype.toString.call(Element.prototype.getBoundingClientRect)),
-      permissionsQuery: (N.permissions && N.permissions.query) ? fnv(Function.prototype.toString.call(N.permissions.query)) : null,
-      setTimeout: fnv(Function.prototype.toString.call(W.setTimeout)),
-      eval: fnv(Function.prototype.toString.call(W.eval))
-    },
-    errorStack: S(function(){
-      const e = new Error('probe'); const s = String(e.stack || '');
-      const red = s.replace(/https?:\/\/\S+/g,'<url>').replace(/\b\d{2,}\b/g,'<n>');
-      return {len:s.length, hash:fnv(red), firstLines:red.split('\n').slice(0,3)};
-    }, null),
-    prototypeCounts: {}
-  };
-  automation.ownKeys = S(function(){ const out={}; [['window',W],['document',document],['navigator',N]].forEach(function(p){ const ks=Object.keys(p[1]||{}).sort(); out[p[0]]={n:ks.length,h:fnv(ks.join(','))}; }); return out; }, null);
-  automation.legacy = S(function(){ return {windowExternal:typeof W.external, externalString:S(function(){ return String(W.external); }, null), openDatabase:typeof W.openDatabase, bodyAddBehavior:typeof document.body.addBehavior, sendBeacon:typeof navigator.sendBeacon, XMLHttpRequest:typeof window.XMLHttpRequest, opera:typeof W.opera, flash:S(function(){ return !!(N.mimeTypes['application/x-shockwave-flash'] || N.plugins['Shockwave Flash']); }, null)}; }, null);
-  [['Navigator',N],['Screen',Sc],['Document',document],['Window',W],['HTMLCanvasElement',HTMLCanvasElement.prototype],['CanvasRenderingContext2D',CanvasRenderingContext2D.prototype],['HTMLInputElement',HTMLInputElement.prototype],['Element',Element.prototype],['Event',Event.prototype],['Touch',W.Touch&&W.Touch.prototype],['TouchEvent',W.TouchEvent&&W.TouchEvent.prototype],['GestureEvent',W.GestureEvent&&W.GestureEvent.prototype],['PointerEvent',W.PointerEvent&&W.PointerEvent.prototype],['MouseEvent',W.MouseEvent&&W.MouseEvent.prototype],['KeyboardEvent',W.KeyboardEvent&&W.KeyboardEvent.prototype],['HTMLMediaElement',HTMLMediaElement.prototype]].forEach(function(pair){
-    try { const names = Object.getOwnPropertyNames(pair[1]).sort(); automation.prototypeCounts[pair[0]] = {n:names.length,h:fnv(names.join(','))}; } catch(e) {}
-  });
-
   const math = S(function(){
     const samples = [
       Math.sin(0.3), Math.cos(0.7), Math.tan(1.1), Math.exp(1.2), Math.log(3.4), Math.pow(2.3,1.7), Math.sqrt(2), Math.atan2(1.3,2.1),
@@ -411,149 +386,7 @@ async function probeEnvironment(){
   }
   nav.userAgentDataHigh = uaHigh;
 
-  // bot / automation / agent markers
-  const botGlobals = ['_Selenium_IDE_Recorder','_WEBDRIVER_ELEM_CACHE','__webdriver_evaluate','__selenium_evaluate','__driver_unwrapped','__webdriverFunc','__webdriver_script_func','__webdriver_script_function','__lastWatirAlert','__lastWatirConfirm','__lastWatirPrompt','callPhantom','_phantom','__phantom','__phantomas','__nightmare','domAutomation','domAutomationController','__playwright__binding__','__playwright_builtins__','__pwInitScripts','__pwWebSocketDispatch','__stagehandV3__','__hrp_globals','FELLOU_PARTITION','__kimiWebBridgeVisuals','GlobalSkyvernFrameIndex','getDOMElementBySkyvenElement','genspark','Sequentum','__kernelPasskey','__kernelEventInjected','__cursorDialogConfig','__cursorDialogOverridesApplied','awesomium','duckduckgo','brave','Buffer','emit','spawn','__REACT_DEVTOOLS_GLOBAL_HOOK__','_sentryDebugIds','_hsv','__nightmare','__webdriver_script_fn','__fxdriver_evaluate','__fxdriver_unwrapped','__fxdriver_unwrapped','__playwright','__puppeteer_evaluation_script__','_puppeteer','__cypress','Cypress','__TESTS__','__nightwatch','_Selenium_IDE_Recorder','_selenium','__selenium_unwrapped','__webdriver_script_function','domAutomationController','__webdriver_evaluate','__selenium_evaluate','__driver_evaluate','__webdriver_unwrapped','__fxdriver_evaluate','__fxdriver_unwrapped'];
-  const markerHits = [];
-  botGlobals.forEach(function(k){ try { if (k in W || k in document) markerHits.push(k); } catch(e){} });
-  try { Object.getOwnPropertyNames(W).forEach(function(k){ if (/^(\$?cdc_|__nightmare|__playwright|__pw|__webdriver|__selenium|__driver|_phantom$|callPhantom|__phantomas|__stagehand|__hrp_globals|__FELLOU|__cursorDialog|__kimiWebBridge|GlobalSkyvern)/.test(k) && markerHits.indexOf(k)<0) markerHits.push(k); }); } catch(e){}
-  automation.markers = markerHits.slice(0,80);
-  const domSelectors = ['#chatgpt-sidebar','#claude-agent-animation-styles','#codex-agent-overlay-root','[data-browser-use-highlight]','.kimi-webbridge-agent-visuals','[class*="pplx-agent-"]','[class*="genspark"]','[class*="Sequentum"]','[class*="browserflow-container"]','[id*="captcha"]','[class*="captcha"]','[id*="challenge"]','[class*="challenge"]','iframe[src*="captcha"]','iframe[src*="challenge"]','iframe[src*="verify"]','iframe[src*="widget"]'];
-  automation.domMarkers = {};
-  domSelectors.forEach(function(sel){ try { automation.domMarkers[sel] = document.querySelectorAll(sel).length; } catch(e){ automation.domMarkers[sel] = 'err'; } });
-  automation.challengeLikeFrames = S(function(){ const fs=Array.from(document.querySelectorAll('iframe')); let n=0; fs.forEach(function(f){ const s=(f.src||'')+' '+(f.name||'')+' '+(f.id||'')+' '+(f.className||''); if(/captcha|challenge|verify|widget|checkbox/i.test(s)) n++; }); return {iframes:fs.length, challengeLike:n}; }, null);
-  automation.contentSecurityPolicy = S(function(){ const m=document.querySelector('meta[http-equiv="Content-Security-Policy"]'); return m?m.content:null; }, null);
-
-  // native function integrity / patched API probes
-  const nativeFns = [
-    ['fetch', W.fetch], ['XHR.open', W.XMLHttpRequest && XMLHttpRequest.prototype.open], ['XHR.send', XMLHttpRequest && XMLHttpRequest.prototype.send],
-    ['WebSocket', W.WebSocket], ['RTCPeerConnection', W.RTCPeerConnection], ['createObjectURL', W.URL && URL.createObjectURL],
-    ['canvas.getContext', W.HTMLCanvasElement && HTMLCanvasElement.prototype.getContext], ['canvas.toDataURL', HTMLCanvasElement && HTMLCanvasElement.prototype.toDataURL],
-    ['canvas.toBlob', HTMLCanvasElement && HTMLCanvasElement.prototype.toBlob], ['fillText', W.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.fillText],
-    ['measureText', CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.measureText], ['getImageData', CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.getImageData],
-    ['drawImage', CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.drawImage], ['OffscreenCanvas', W.OffscreenCanvas],
-    ['AudioContext', W.AudioContext || W.webkitAudioContext], ['OfflineAudioContext', W.OfflineAudioContext || W.webkitOfflineAudioContext],
-    ['permissions.query', N.permissions && N.permissions.query], ['enumerateDevices', N.mediaDevices && N.mediaDevices.enumerateDevices],
-    ['getBattery', N.getBattery], ['setTimeout', W.setTimeout], ['setInterval', W.setInterval], ['requestAnimationFrame', W.requestAnimationFrame],
-    ['Date.now', Date.now], ['performance.now', W.performance && performance.now], ['Math.sin', Math.sin], ['Math.tan', Math.tan], ['Math.acos', Math.acos],
-    ['JSON.stringify', JSON.stringify], ['JSON.parse', JSON.parse], ['Object.keys', Object.keys], ['Array.sort', Array.prototype.sort],
-    ['Function.toString', Function.prototype.toString], ['addEventListener', EventTarget.prototype.addEventListener], ['getParameter', W.WebGLRenderingContext && WebGLRenderingContext.prototype.getParameter],
-    ['getSupportedExtensions', WebGLRenderingContext && WebGLRenderingContext.prototype.getSupportedExtensions], ['getShaderPrecisionFormat', WebGLRenderingContext && WebGLRenderingContext.prototype.getShaderPrecisionFormat],
-    ['querySelectorAll', Document.prototype.querySelectorAll], ['getBoundingClientRect', Element.prototype.getBoundingClientRect], ['getComputedStyle', W.getComputedStyle],
-    ['Object.defineProperty', Object.defineProperty], ['Object.getOwnPropertyDescriptor', Object.getOwnPropertyDescriptor], ['Proxy', W.Proxy],
-    ['WebAssembly.instantiate', W.WebAssembly && WebAssembly.instantiate], ['crypto.subtle.digest', W.crypto && crypto.subtle && crypto.subtle.digest], ['getRandomValues', W.crypto && crypto.getRandomValues]
-  ];
-  automation.nativeFunctions = {};
-  const nonNative = [];
-  nativeFns.forEach(function(pair){
-    const name=pair[0], f=pair[1];
-    if (typeof f !== 'function'){ automation.nativeFunctions[name] = {type:typeof f}; return; }
-    let str=''; try{ str=Function.prototype.toString.call(f); }catch(e){ str='ERR'; }
-    const nativeCode = str.indexOf('[native code]')>=0;
-    automation.nativeFunctions[name] = {native:nativeCode, len:str.length, hash:fnv(str.replace(/\s+/g,' ')) };
-    if (!nativeCode) nonNative.push(name);
-  });
-  automation.nonNativeFunctions = nonNative;
-  automation.toStringSelf = S(function(){ const s=Function.prototype.toString.toString(); return {len:s.length, hash:fnv(s), native:s.indexOf('[native code]')>=0}; }, null);
-  automation.evalToStringLength = S(function(){ return eval.toString().length; }, null);
-
-  // property descriptor / prototype placement probes
-  automation.descriptors = S(function(){
-    const list = [
-      ['navigator.userAgent', function(){ return Object.getOwnPropertyDescriptor(Navigator.prototype,'userAgent') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(N),'userAgent'); }],
-      ['navigator.platform', function(){ return Object.getOwnPropertyDescriptor(Navigator.prototype,'platform') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(N),'platform'); }],
-      ['navigator.hardwareConcurrency', function(){ return Object.getOwnPropertyDescriptor(Navigator.prototype,'hardwareConcurrency') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(N),'hardwareConcurrency'); }],
-      ['navigator.maxTouchPoints', function(){ return Object.getOwnPropertyDescriptor(Navigator.prototype,'maxTouchPoints') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(N),'maxTouchPoints'); }],
-      ['screen.width', function(){ return Object.getOwnPropertyDescriptor(Screen.prototype,'width') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Sc),'width'); }],
-      ['screen.height', function(){ return Object.getOwnPropertyDescriptor(Screen.prototype,'height') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Sc),'height'); }],
-      ['screen.availWidth', function(){ return Object.getOwnPropertyDescriptor(Screen.prototype,'availWidth') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Sc),'availWidth'); }],
-      ['devicePixelRatio', function(){ return Object.getOwnPropertyDescriptor(W,'devicePixelRatio') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(W),'devicePixelRatio'); }],
-      ['fillText', function(){ return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'fillText'); }],
-      ['getParameter', function(){ return Object.getOwnPropertyDescriptor(WebGLRenderingContext.prototype,'getParameter'); }],
-      ['permissions.query', function(){ return Object.getOwnPropertyDescriptor(Permissions.prototype,'query'); }],
-      ['Date.now', function(){ return Object.getOwnPropertyDescriptor(Date,'now'); }],
-      ['performance.now', function(){ return Object.getOwnPropertyDescriptor(Performance.prototype,'now'); }]
-    ];
-    const o={};
-    list.forEach(function(it){
-      try { const d=it[1](); o[it[0]] = d ? {hasGetter:!!d.get,hasSetter:!!d.set,enumerable:d.enumerable,configurable:d.configurable,writable:d.writable,getterNative:d.get?Function.prototype.toString.call(d.get).indexOf('[native code]')>=0:null,getterHash:d.get?fnv(Function.prototype.toString.call(d.get)):null} : null; } catch(e){ o[it[0]]={error:errStr(e)}; }
-    });
-    return o;
-  }, null);
-
-  // iframe consistency (about:blank hidden iframe; no external origin)
-  const iframeConsistency = S(function(){
-    const ifr=document.createElement('iframe'); ifr.style.cssText='position:absolute;left:-9999px;top:-9999px;width:320px;height:240px;border:0';
-    document.body.appendChild(ifr);
-    try {
-      const w=ifr.contentWindow, n=w.navigator, d=ifr.contentDocument;
-      const o={hasWindow:!!w, chromeType:typeof w.chrome, webdriver:('webdriver' in n)?n.webdriver:'absent', wdKeys:n.webdriver?true:false, languages:n.languages?Array.from(n.languages):null, plugins:n.plugins?n.plugins.length:null, mimeTypes:n.mimeTypes?n.mimeTypes.length:null, hc:n.hardwareConcurrency, mtp:n.maxTouchPoints, platform:n.platform, vendor:n.vendor, productSub:n.productSub, screen:[w.screen.width,w.screen.height,w.screen.availWidth,w.screen.availHeight,w.screen.colorDepth], dpr:w.devicePixelRatio, inner:[w.innerWidth,w.innerHeight], outer:[w.outerWidth,w.outerHeight], colorDepth:w.screen.colorDepth, docKeys:Object.keys(d).length, winKeys:Object.keys(w).length, localStoreType:typeof w.localStorage, customEls:typeof w.customElements, topEq:true};
-      ifr.remove(); return o;
-    } catch(e){ try{ifr.remove();}catch(_){} return {error:errStr(e)}; }
-  }, null);
-
-  automation.iframeConsistency = iframeConsistency;
-  automation.tamperChecks = S(function(){
-    const checks = {
-      fetchNative: nativeFns.filter(function(x){return x[0]==='fetch';}).every(function(x){return typeof x[1]!=='function'||Function.prototype.toString.call(x[1]).indexOf('[native code]')>=0;}),
-      canvasNative: typeof HTMLCanvasElement==='undefined' || Function.prototype.toString.call(HTMLCanvasElement.prototype.toDataURL).indexOf('[native code]')>=0,
-      webglNative: typeof WebGLRenderingContext==='undefined' || Function.prototype.toString.call(WebGLRenderingContext.prototype.getParameter).indexOf('[native code]')>=0,
-      dateNative: Function.prototype.toString.call(Date.now).indexOf('[native code]')>=0,
-      perfNative: typeof performance==='undefined' || Function.prototype.toString.call(performance.now).indexOf('[native code]')>=0,
-      mathNative: Function.prototype.toString.call(Math.sin).indexOf('[native code]')>=0,
-      jsonNative: Function.prototype.toString.call(JSON.stringify).indexOf('[native code]')>=0,
-      webdriverAbsentOrFalse: N.webdriver===undefined || N.webdriver===false,
-      pluginsExpected: N.plugins ? N.plugins.length : 0,
-      touchCoherent: (N.maxTouchPoints>0) === (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches),
-      screenCoherent: Sc.width>0 && Sc.height>0 && Sc.availWidth<=Sc.width && Sc.availHeight<=Sc.height && Sc.colorDepth>=24,
-      uaPlatformCoherent: (/iPhone|iPad|iPod/.test(N.userAgent) === (N.platform==='iPhone' || N.platform==='iPad' || N.platform==='iPod')),
-      languagesCoherent: Array.isArray(N.languages) && N.languages.length>0 && N.languages[0]===N.language,
-      timezoneCoherent: (function(){ try{ const r=Intl.DateTimeFormat().resolvedOptions(); return !!r.timeZone && Math.abs(new Date(2026,0,15).getTimezoneOffset()-new Date(2026,6,15).getTimezoneOffset())>=0; }catch(e){ return false; } })(),
-      evalToStringLength: eval.toString().length,
-      notificationPermission: (('Notification' in W) ? Notification.permission : 'absent'),
-      outerInner: [W.outerWidth, W.innerWidth, W.outerHeight, W.innerHeight]
-    };
-    return checks;
-  }, null);
-
-  automation.stealth = S(function(){
-    const o={};
-    const meta = document.createElement('meta'); meta.name='ds-probe-meta'; document.head.appendChild(meta);
-    o.metaDetected = !!document.querySelector('meta[name="ds-probe-meta"]'); meta.remove();
-    const style = document.createElement('style'); style.textContent='#ds-probe-style{color:rgb(1,2,3)}'; document.head.appendChild(style);
-    const dv=document.createElement('div'); dv.id='ds-probe-style'; document.body.appendChild(dv);
-    try{ o.styleApplied = getComputedStyle(dv).color; }catch(e){ o.styleApplied = 'err'; }
-    dv.remove(); style.remove();
-    o.media = {
-      touch: matchMedia('(pointer: coarse)').matches,
-      hoverNone: matchMedia('(hover: none)').matches,
-      dark: matchMedia('(prefers-color-scheme: dark)').matches,
-      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches
-    };
-    o.timer = (function(){ const t0=performance.now(), d0=Date.now(); let x=0; for(let i=0;i<200000;i++) x+=Math.sqrt(i&1023); const t1=performance.now(), d1=Date.now(); return {perfMs:r2(t1-t0), dateMs:d1-d0, perfGtDate:(t1-t0) > (d1-d0)+1}; })();
-    o.iframeCount = window.frames ? window.frames.length : null;
-    o.historyLength = history.length;
-    o.windowName = (window.name || '');
-    o.referrer = document.referrer || '';
-    o.isSecureContext = window.isSecureContext;
-    o.documentDomain = S(function(){ return document.domain; }, null);
-    return o;
-  }, null);
-
   const extra = {
-    architecture: S(function(){ const f=new Float32Array(1), u8=new Uint8Array(f.buffer); f[0]=Infinity; f[0]=f[0]-f[0]; return u8[3]; }, null),
-    mathEdge: S(function(){
-      const M=Math, vals = {
-        acos:M.acos(0.123124234234234242), acosh:M.acosh(1e308), acoshPf:M.log(1e154+Math.sqrt(1e154*1e154-1)),
-        asin:M.asin(0.123124234234234242), asinh:M.asinh(1), asinhPf:M.log(1+Math.sqrt(1*1+1)),
-        atanh:M.atanh(0.5), atanhPf:M.log((1+0.5)/(1-0.5))/2, atan:M.atan(0.5),
-        sin:M.sin(-1e300), sinh:M.sinh(1), sinhPf:M.exp(1)-1/M.exp(1)/2, cos:M.cos(10.000000000123),
-        cosh:M.cosh(1), coshPf:(M.exp(1)+1/M.exp(1))/2, tan:M.tan(-1e300), tanh:M.tanh(1),
-        tanhPf:(M.exp(2)-1)/(M.exp(2)+1), exp:M.exp(1), expm1:M.expm1(1), expm1Pf:M.exp(1)-1,
-        log1p:M.log1p(10), log1pPf:M.log(1+10), powPI:M.pow(M.PI,-100)
-      };
-      const arr=Object.keys(vals).map(function(k){ return k+'='+String(vals[k]); });
-      return {values:vals, hash:fnv(arr.join('|'))};
-    }, null),
     shadowExtras: S(function(){ const d=document.createElement('div'); let closed=null; try{ closed=d.attachShadow({mode:'closed'}); closed.innerHTML='<b>x</b>'; }catch(e){} return {open:shadowTest, closedRootNull:!d.shadowRoot, attachShadowType:typeof Element.prototype.attachShadow, slotSupported:('HTMLSlotElement' in W), templateSupported:('HTMLTemplateElement' in W), dialogSupported:('HTMLDialogElement' in W), popoverSupported:('showPopover' in HTMLElement.prototype)}; }, null),
     pcm: S(function(){ const o={attributionReporting:('attributionReporting' in N), privateClickMeasurement:('privateClickMeasurement' in N), featurePolicy: !!(document.featurePolicy), attributionEligibility: null}; try{ if(document.featurePolicy && document.featurePolicy.allowsFeature) o.attributionEligibility=document.featurePolicy.allowsFeature('attribution-reporting'); }catch(e){} return o; }, null),
     applePayVersions: S(function(){ const o={ApplePaySession:typeof W.ApplePaySession, PaymentRequest:typeof W.PaymentRequest, versions:{}}; if(W.ApplePaySession && ApplePaySession.supportsVersion){ for(let v=3;v<=16;v++){ try{ o.versions[v]=ApplePaySession.supportsVersion(v); }catch(e){} } } return o; }, null),
@@ -566,7 +399,7 @@ async function probeEnvironment(){
   };
 
   let evalCount = 0; try { evalCount = W.length; } catch(e){}
-  return {navigator: nav, screen: scr, timezone: tz, features: types, automation: automation, math: math, mathEdge: extra.mathEdge, architecture: extra.architecture, shadowDOM:shadowTest, shadowExtras:extra.shadowExtras, coherence:coherence, pcm:extra.pcm, applePayVersions:extra.applePayVersions, colorScheme:extra.colorScheme, featurePolicy:extra.featurePolicy, navigatorProtoStrings:extra.navigatorProtoStrings, extraNavigator:extra.extraNavigator, screenDetails:extra.screenDetails, modernApis:extra.modernApis, evalWindowLength: evalCount, document: {compatMode: document.compatMode, characterSet: document.characterSet, contentType: document.contentType, readyState: document.readyState, visibilityState: document.visibilityState, hidden: document.hidden, hasFocus: document.hasFocus()}, location: {protocol:location.protocol, hostname:location.hostname, port:location.port, origin:location.origin}};
+  return {navigator: nav, screen: scr, timezone: tz, features: types, math: math, shadowDOM:shadowTest, shadowExtras:extra.shadowExtras, coherence:coherence, pcm:extra.pcm, applePayVersions:extra.applePayVersions, colorScheme:extra.colorScheme, featurePolicy:extra.featurePolicy, navigatorProtoStrings:extra.navigatorProtoStrings, extraNavigator:extra.extraNavigator, screenDetails:extra.screenDetails, modernApis:extra.modernApis, evalWindowLength: evalCount, document: {compatMode: document.compatMode, characterSet: document.characterSet, contentType: document.contentType, readyState: document.readyState, visibilityState: document.visibilityState, hidden: document.hidden, hasFocus: document.hasFocus()}, location: {protocol:location.protocol, hostname:location.hostname, port:location.port, origin:location.origin}};
 }
 
 /* ============================================================
