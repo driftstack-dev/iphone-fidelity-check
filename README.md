@@ -18,12 +18,12 @@ Every probe is deterministic for a given seed except timing/event fields, which 
 ## Sections
 - environment / navigator / screen / locale / timezone / color scheme / feature presence / basic math samples / coherence checks / Shadow DOM / privacy capability
 - fonts & text (canvas measureText, DOM, local-font probing, glyph raster matrix, SVG, Unicode segmentation, own seeded font-preference widths, emoji metrics, measure timing)
-- canvas scenes: all drawings, text, colours, sizes and shapes are generated from the seed — basic text, gradients, multiply/alpha/blend modes, transforms, winding, pattern, shadow, emoji, repeated reads, OffscreenCanvas/worker, cross-frame, plus seeded text, small-text, stability, geometry, large, combined shadow/italic/emoji and isolate scenes, PNG/JPEG/WebP encoders, 2D context defaults, scene timings
+- canvas scenes: all drawings, text, colours, sizes and shapes are generated from the seed; all 18 composite modes, radial gradient/ellipse/roundRect/shadow geometry and canvas filter;  — basic text, gradients, multiply/alpha/blend modes, transforms, winding, pattern, shadow, emoji, repeated reads, OffscreenCanvas/worker, cross-frame, plus seeded text, small-text, stability, geometry, large, combined shadow/italic/emoji and isolate scenes, PNG/JPEG/WebP encoders, 2D context defaults, scene timings
 - form controls (styled + native unstyled in a clean iframe), CSS supports, media queries, safe-area/env, viewport units, system colors, page geometry, scrollbar geometry, layout capability
 - events / constructors / defaults / init lengths / permissions / error-stack shape
 - WebGL1/WebGL2 full constant parameter scan, context attributes, all extension parameter constants, unsupported extensions, precision, shader/render hashes, compile/render/lose-context timing; WebGPU adapter/features/limits/preferred format/WGSL features
 - audio OfflineAudioContext 44.1/48 (tail hash + timings), AudioContext deep, speech voices, media devices/constraints, codec sweep + timings, MediaCapabilities, WebCodecs, playback extras
-- WebRTC SDP offer/answer/reoffer with canonical text, data-channel offer, legacy offer, ICE candidates, RTP capabilities, static surface
+- WebRTC SDP offer/answer/reoffer with canonical text, data-channel offer, legacy offer, ICE candidates, RTP capabilities, static surface, open no-server ICE gathering state
 - timing side-channels: clock precision/skew, timer clamps + MessageChannel/worker roundtrips, navigation + paint + resource timing, CPU/string/JSON/regex/sort/date/DOM/storage/canvas benchmarks, WebCrypto SHA-256/ECDSA/randomUUID timing, surface timings, worker memory-page latency, per-section telemetry
 - storage/cookies/cookie attributes (SameSite/Secure/Partitioned)/IndexedDB databases/CacheStorage/storage manager/WebAuthn/ApplePay/battery/sensors
 - network/connection/fetch/streams/WASM/iframe messaging/document extras/permissions
