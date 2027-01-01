@@ -441,7 +441,7 @@ async function probeFontsAndText(){
         const key = fam+'|'+sz;
         x.font = sz+' '+fam;
         const m = x.measureText(PHRASE1);
-        const cell = {text:m.width!==undefined?r4(m.width):null, asc:r4(m.actualBoundingBoxAscent), desc:r4(m.actualBoundingBoxDescent), left:m.actualBoundingBoxLeft!==undefined?r4(m.actualBoundingBoxLeft):null, right:m.actualBoundingBoxRight!==undefined?r4(m.actualBoundingBoxRight):null, fAsc:m.fontBoundingBoxAscent!==undefined?r4(m.fontBoundingBoxAscent):null, fDesc:m.fontBoundingBoxDescent!==undefined?r4(m.fontBoundingBoxDescent):null};
+        const cell = {text:m.width!==undefined?r4(m.width):null, asc:r4(m.actualBoundingBoxAscent), desc:r4(m.actualBoundingBoxDescent), left:m.actualBoundingBoxLeft!==undefined?r4(m.actualBoundingBoxLeft):null, right:m.actualBoundingBoxRight!==undefined?r4(m.actualBoundingBoxRight):null, fAsc:m.fontBoundingBoxAscent!==undefined?r4(m.fontBoundingBoxAscent):null, fDesc:m.fontBoundingBoxDescent!==undefined?r4(m.fontBoundingBoxDescent):null, hang:m.hangingBaseline!==undefined?r4(m.hangingBaseline):null, ideo:m.ideographicBaseline!==undefined?r4(m.ideographicBaseline):null};
         all.push(key+':'+JSON.stringify(cell));
         if (DETAIL_FAMS.indexOf(fam)>=0 && DETAIL_SIZES.indexOf(sz)>=0) rows[key]=cell;
       });
@@ -555,9 +555,9 @@ async function probeFontsAndText(){
   out.textExtras = S(function(){
     const out2 = {};
     const canvas=document.createElement('canvas'); canvas.width=600; canvas.height=80; const x=canvas.getContext('2d');
-    function w(font,s){ x.font=font; const m=x.measureText(s); return {w:r4(m.width), a:r4(m.actualBoundingBoxAscent), d:r4(m.actualBoundingBoxDescent)}; }
+    function w(font,s){ x.font=font; const m=x.measureText(s); return {w:r4(m.width), a:r4(m.actualBoundingBoxAscent), d:r4(m.actualBoundingBoxDescent), fa:m.fontBoundingBoxAscent!==undefined?r4(m.fontBoundingBoxAscent):null, fd:m.fontBoundingBoxDescent!==undefined?r4(m.fontBoundingBoxDescent):null, hang:m.hangingBaseline!==undefined?r4(m.hangingBaseline):null, ideo:m.ideographicBaseline!==undefined?r4(m.ideographicBaseline):null}; }
     const samples = {
-      hebrew: 'שלום עולם 123', arabic: 'مرحبا بالعالم 123', devanagari: 'नमस्ते दुनिया 123', cjk: '日本語テスト 123', korean: '한국어 테스트 123', emoji: '😀🧭🌿🔭', zwj: '👩‍👩‍👧‍👦', combining: 'e\u0301 a\u0308 n\u0303', rtl: 'abc العربية 123'
+      hebrew: 'שלום עולם 123', arabic: 'مرحبا بالعالم 123', devanagari: 'नमस्ते दुनिया 123', cjk: '日本語テスト 123', korean: '한국어 테스트 123', emoji: '😀🧭🌿🔭', zwj: '👩‍👩‍👧‍👦', combining: 'e\u0301 a\u0308 n\u0303', rtl: 'abc العربية 123', brahmi: '𑀅𑀆𑀇 𑀓𑀔 123', myanmar: 'မင်္ဂလာပါ 123', tibetan: 'བཀྲ་ཤིས 123'
     };
     Object.keys(samples).forEach(function(k){ out2[k] = w('16px system-ui', samples[k]); });
     try {
@@ -748,6 +748,27 @@ async function probeCanvas(){
   });
   out.scenes.emoji = await canvasSummary(96, 96, function(x){
     x.font='34px "Apple Color Emoji", Arial'; x.textBaseline='alphabetic'; x.fillText('😀', 8.5, 48);
+  });
+  out.scenes.emojiPixels = await A(async function(){
+    const c=document.createElement('canvas'); c.width=96; c.height=96; const x=c.getContext('2d');
+    x.font='94px sans-serif'; x.fillStyle='#000'; x.textBaseline='alphabetic'; x.fillText('🧭', -1, 96);
+    const pts=[[48,48],[24,24],[72,72],[48,72],[72,24],[24,60],[60,36]];
+    const samples=pts.map(function(p){ const d=x.getImageData(p[0],p[1],1,1).data; return [d[0],d[1],d[2],d[3]]; });
+    const px=fnvBytes(x.getImageData(0,0,96,96).data);
+    let len=null, h=null; try{ const u=c.toDataURL('image/png'); len=u.length; h=fnv(u); }catch(e){}
+    return {samples:samples, px:px, len:len, urlFnv:h};
+  }, 4000);
+  out.scenes.repeatText = await A(async function(){
+    const tok=(PHRASE1.replace(/[^A-Za-z0-9]/g,'')+'X').slice(0,16);
+    const one=await canvasSummary(178,15,function(x){ x.fillStyle='#000'; x.font='10px sans-serif'; x.fillText(tok,20,10); },{skipBlob:true,skipSha:true});
+    const two=await canvasSummary(178,15,function(x){ x.fillStyle='#000'; x.font='10px sans-serif'; x.fillText(tok+' '+tok,20,10); },{skipBlob:true,skipSha:true});
+    return {tokLen:tok.length, one:{px:one.pxHash,len:one.urlLen,f:one.urlFnv}, two:{px:two.pxHash,len:two.urlLen,f:two.urlFnv}};
+  }, 4000);
+  out.scenes.unicodeScripts = await canvasSummary(320, 84, function(x){
+    x.fillStyle='#fff'; x.fillRect(0,0,320,84); x.fillStyle='#111'; x.textBaseline='top';
+    x.font='24px system-ui'; x.fillText('𑀅𑀆𑀇 𑀓𑀔 123', 6, 6);
+    x.font='22px system-ui'; x.fillText('မင်္ဂလာပါ 123', 6, 32);
+    x.font='22px system-ui'; x.fillText('བཀྲ་ཤིས 123', 6, 58);
   });
   out.scenes.repeated = await A(async function(){
     const hs=[];
