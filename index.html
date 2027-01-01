@@ -1928,6 +1928,18 @@ async function main(){
   R.sectionErrors = [];
   Object.keys(R).forEach(function(k){ if (R[k] && typeof R[k]==='object' && R[k].fatal) R.sectionErrors.push(k+':'+R[k].fatal); });
   R.telemetry = {totalMs:r2(performance.now()-mainStart), sectionMs:sectionMs, userAgent:navigator.userAgent, language:navigator.language, timezone:(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){return null;}})()};
+  R.loadState = S(function(){
+    const nav=performance.getEntriesByType?performance.getEntriesByType('navigation'):[];
+    const navType=nav[0]?nav[0].type:null;
+    let prev=null, run=null;
+    try{
+      const raw=sessionStorage.getItem('ds_fc_run');
+      prev=raw!==null?(parseInt(raw,10)||null):null;
+      run=(prev||0)+1;
+      sessionStorage.setItem('ds_fc_run', String(run));
+    }catch(e){ return {runInSession:null, firstInSession:null, previousRun:prev, navigationType:navType, error:errStr(e)}; }
+    return {runInSession:run, firstInSession:run===1, previousRun:prev, navigationType:navType};
+  }, null);
   R.summary = {schema:R.schema, seed:SEED, env: (R.environment && R.environment.navigator ? {ua:R.environment.navigator.userAgent, platform:R.environment.navigator.platform, screen:R.environment.screen, timezone:R.environment.timezone && R.environment.timezone.resolved} : null), sectionErrors:R.sectionErrors};
   const json=JSON.stringify(R);
   window.__RESULT__=R;

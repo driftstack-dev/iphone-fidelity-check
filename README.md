@@ -10,7 +10,7 @@ Own-page browser-fidelity probe. Neutral engine classes only; no external script
 ## Run on served Driftstack
 Open the same URL with the same `seed` (or leave seed empty and record the random seed shown at the top). Compare the JSON field by field with the real-iPhone run.
 
-Every probe is deterministic for a given seed except timing/event fields, which are recorded raw and labelled.
+Every probe is deterministic for a given seed except timing/event fields and first-load-in-session rendering (see `loadState`), which are recorded raw and labelled. Compare real and served runs at the same load state: a first page execution in a fresh tab/session can render some canvas text/blend scenes slightly differently from a later load in the same tab/session.
 
 ## Changing inputs
 `?seed=<integer>` changes all generated phrases/strings/scenes. Use several seeds for every comparison; never close a difference from a single fixed scene.
@@ -26,5 +26,6 @@ Every probe is deterministic for a given seed except timing/event fields, which 
 - WebRTC SDP offer/answer/reoffer with canonical text, data-channel offer, legacy offer, ICE candidates, RTP capabilities, static surface, open no-server ICE gathering state
 - timing side-channels: clock precision/skew, timer clamps + MessageChannel/worker roundtrips, navigation + paint + resource timing, CPU/string/JSON/regex/sort/date/DOM/storage/canvas benchmarks, WebCrypto SHA-256/ECDSA/randomUUID timing, surface timings, worker memory-page latency, per-section telemetry
 - storage/cookies/cookie attributes (SameSite/Secure/Partitioned)/IndexedDB databases/CacheStorage/storage manager/WebAuthn/ApplePay/battery/sensors
+- loadState (runInSession, firstInSession, previousRun, navigationType): marks whether this page execution is the first in the current tab/session or a later load, so reference and served runs can be compared in the same load state
 - network/connection/fetch/streams/WASM/iframe messaging/document extras/permissions
 - interactive behavior pad (pointer/mouse/touch/coalesced/predicted/scroll/wheel/keyboard/copy-paste/motion/orientation capture with derived velocity, turning angle, pressure, key intervals, dwell, scroll delta, trusted/untrusted counts and digest)
