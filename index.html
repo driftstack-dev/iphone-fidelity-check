@@ -1229,6 +1229,48 @@ async function probeGraphics(){
     } catch(e){ o.renderErr=errStr(e); } try{ const lc=gl.getExtension('WEBGL_lose_context'); if(lc){ o.loseContextSupported=true; lc.loseContext(); o.lostFlag=gl.isContextLost(); lc.restoreContext(); o.restoreSupported=true; } }catch(e){ o.loseCtxErr=errStr(e); } }
     return o;
   }, 6000);
+  out.instancedSweep = await A(async function(){
+    const W=1024,H=1024;
+    const c=document.createElement('canvas'); c.width=W; c.height=H;
+    const gl=c.getContext('webgl2',{antialias:false,alpha:true,depth:false,stencil:false,preserveDrawingBuffer:false});
+    if(!gl) return {available:false};
+    const o={available:true};
+    try{
+      const vs='#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
+      const fs='#version 300 es\nprecision highp float;in vec2 uv;uniform float uStep;out vec4 o;void main(){float a=sin((uv.x*5.0+uv.y*9.0)*uStep)*0.5+0.5;float b=cos((uv.x*11.0-uv.y*3.0)*uStep)*0.5+0.5;o=vec4(a,b,fract(uv.x*uStep*0.125+uv.y*0.25),1.0);}';
+      function sh(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error('shader '+gl.getShaderInfoLog(s)); return s; }
+      const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr);
+      if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw new Error('link '+gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      const vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+      const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+      const loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+      const tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex);
+      const seedPix=new Uint8Array(W*H*4);
+      for(let i=0;i<W*H;i++){ seedPix[i*4]=(i*29+SEED)&255; seedPix[i*4+1]=(i*31+(SEED>>8))&255; seedPix[i*4+2]=(i*37+(SEED>>16))&255; seedPix[i*4+3]=255; }
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,seedPix);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.clearColor(0,0,0,0); gl.viewport(0,0,W,H);
+      const u=gl.getUniformLocation(pr,'uStep');
+      const steps=[6,12,24,48], reps=3, budget=700;
+      const px=new Uint8Array(4); const rows=[]; const tStart=performance.now(); let err=null;
+      for(const step of steps){
+        const times=[]; const pixels=[];
+        for(let r=0;r<reps;r++){
+          if(performance.now()-tStart>budget){ break; }
+          gl.uniform1f(u,step); gl.clear(gl.COLOR_BUFFER_BIT);
+          const t0=performance.now(); gl.drawArraysInstanced(gl.TRIANGLES,0,3,1); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+          times.push(r2(performance.now()-t0)); pixels.push(Array.from(px));
+          const ge=gl.getError(); if(ge){ err=ge; break; }
+        }
+        rows.push({step:step, timesMs:times, pixel:pixels[0]||null});
+        if(err) break;
+      }
+      o.steps=rows; o.error=err; o.totalMs=r2(performance.now()-tStart); o.programHash=fnv(vs+'|'+fs); o.pixelHash=fnvBytes(px);
+    }catch(e){ o.error=errStr(e); }
+    try{ const lc=gl.getExtension('WEBGL_lose_context'); if(lc) lc.loseContext(); }catch(e){}
+    return o;
+  }, 3500);
 
   return out;
 }
@@ -1327,6 +1369,62 @@ async function probeAudioMedia(){
     if(window.AudioDecoder && AudioDecoder.isConfigSupported){ try{ const r=await Promise.race([AudioDecoder.isConfigSupported({codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2}), sleep(1200).then(function(){return {timeout:true};})]); o.audioAac=r; }catch(e){ o.audioAac={err:errStr(e)}; } }
     return o;
   }, 4000);
+
+  out.videoEncode = await A(async function(){
+    const o={presence:{VideoEncoder:typeof window.VideoEncoder,VideoFrame:typeof window.VideoFrame,EncodedVideoChunk:typeof window.EncodedVideoChunk}};
+    if(typeof VideoEncoder!=='function'||typeof VideoFrame!=='function') return o;
+    const W=64,H=64;
+    function frameData(i){
+      const d=new Uint8Array(W*H*3/2);
+      for(let y=0;y<H;y++) for(let x=0;x<W;x++){ d[y*W+x]=(40+((x*5+y*3+i*17+(SEED&63))&127))&255; }
+      for(let y=0;y<H/2;y++) for(let x=0;x<W/2;x++){ d[W*H+y*(W/2)+x]=96+((x*7+y*5+i*11+((SEED>>3)&31))&63); d[W*H+(W*H/4)+y*(W/2)+x]=128+((x*3-y*2+i*13+((SEED>>8)&31))&63); }
+      return d;
+    }
+    const cases=[
+      {name:'avc640_400k_3',codec:'avc1.640028',bitrate:400000,frames:3},
+      {name:'hevc_400k_3',codec:'hvc1.1.6.L93.B0',bitrate:400000,frames:3},
+      {name:'avc640_200k_2',codec:'avc1.640028',bitrate:200000,frames:2}
+    ];
+    for(const cs of cases){
+      const config={codec:cs.codec,width:W,height:H,bitrate:cs.bitrate,framerate:30,hardwareAcceleration:'prefer-hardware',latencyMode:'quality'};
+      const rec={codec:cs.codec,bitrate:cs.bitrate,frames:cs.frames};
+      try{
+        const sup=await Promise.race([VideoEncoder.isConfigSupported(config), sleep(500).then(function(){return {timeout:true};})]);
+        rec.supported=!!(sup&&sup.supported===true); rec.configTimeout=!!(sup&&sup.timeout);
+        if(rec.supported){
+          const t0=performance.now(); const chunks=[]; let descHash=null; let encErr=null; let enc=null;
+          await new Promise(function(resolve){
+            let done=false; function finish(){ if(!done){ done=true; resolve(); } }
+            try{
+              enc=new VideoEncoder({error:function(e){ encErr=errStr(e); finish(); }, output:function(chunk,meta){
+                try{
+                  const b=new Uint8Array(chunk.byteLength); chunk.copyTo(b);
+                  chunks.push({len:chunk.byteLength,h:fnvBytes(b),type:chunk.type||null});
+                  if(meta&&meta.decoderConfig&&meta.decoderConfig.description){
+                    const d=meta.decoderConfig.description;
+
+                    const u=d instanceof ArrayBuffer?new Uint8Array(d):new Uint8Array(d.buffer,d.byteOffset,d.byteLength);
+                    descHash=fnvBytes(u);
+                  }
+                }catch(e){ encErr=errStr(e); }
+              }});
+              enc.configure(config);
+              for(let i=0;i<cs.frames;i++){
+                const vf=new VideoFrame(frameData(i),{format:'I420',codedWidth:W,codedHeight:H,timestamp:i*33333});
+                try{ enc.encode(vf,{keyFrame:i===0}); } finally{ try{vf.close();}catch(e){} }
+              }
+              enc.flush().then(function(){ finish(); }, function(e){ encErr=errStr(e); finish(); });
+            }catch(e){ encErr=errStr(e); finish(); }
+            setTimeout(function(){ if(!done){ encErr=encErr||'timeout'; finish(); } }, 1200);
+          });
+          try{ if(enc&&enc.state!=='closed') enc.close(); }catch(e){}
+          rec.encodeMs=r2(performance.now()-t0); rec.error=encErr; rec.chunkCount=chunks.length; rec.chunks=chunks; rec.descHash=descHash;
+        }
+      }catch(e){ rec.error=errStr(e); }
+      o[cs.name]=rec;
+    }
+    return o;
+  }, 8000);
 
   out.codecProbes = S(function(){
     const v=document.createElement('video'), a=document.createElement('audio');
